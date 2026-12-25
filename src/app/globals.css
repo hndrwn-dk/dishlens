@@ -1,21 +1,191 @@
 @import "tailwindcss";
 
-:root {
-  /* Every screen has a light background, so stay light on devices in dark mode. */
-  color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-page: #fbf5ec;
+  --color-card: #fffdf9;
+  --color-ink: #2e211a;
+  --color-quiet: #6f5c50;
+  --color-tomato: #b5421f; /* the main action on a screen, and links */
+  --color-tomato-dark: #963516;
+  --color-blush: #fbe5da;
+  --color-edge: #8f7b6e;
+  --color-sand: #f1e6c9; /* foods to avoid */
+  --color-sand-ink: #5e4708;
+  --color-alert: #fce7ec; /* errors: never tomato, so buttons don't look like warnings */
+  --color-alert-ink: #8a1538;
+  --color-leaf: #e6f0e0; /* food people have */
+  --color-leaf-ink: #2f6b3c;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-card: 1.375rem;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@layer base {
+  :root {
+    /* Every screen has a light background, so stay light on devices in dark mode. */
+    color-scheme: light;
+  }
+
+  html {
+    /* Keeps a control that gets keyboard focus clear of the bars. */
+    scroll-padding: 5rem 0 9rem;
+  }
+
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    line-height: 1.5;
+  }
+
+  button:not(:disabled),
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button,
+  label {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-tomato);
+    outline-offset: 2px;
+  }
+
+  h1:focus-visible,
+  h2:focus-visible,
+  p:focus-visible {
+    outline: none; /* moved to by the app, not by the person */
+  }
+
+  ::placeholder {
+    color: var(--color-quiet);
+    opacity: 1;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .title {
+    font-size: clamp(2.125rem, 6vw, 3rem);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .panel {
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+    padding: 1.125rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 1rem;
+    font-weight: 600;
+    transition:
+      transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 0.15s;
+  }
+
+  /* Answers the finger at once, and eases back afterwards. */
+  .btn:active:not(:disabled, :has(:disabled)) {
+    transform: scale(0.97);
+    transition-duration: 0.08s;
+  }
+
+  .btn:disabled,
+  .btn:has(input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-main {
+    background: var(--color-tomato);
+    color: white;
+  }
+
+  .btn-soft {
+    background: var(--color-blush);
+    color: var(--color-tomato);
+  }
+
+  .btn-link {
+    color: var(--color-tomato);
+  }
+
+  @media (hover: hover) {
+    .btn-main:hover:not(:disabled) {
+      background: var(--color-tomato-dark);
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      color: var(--color-tomato-dark);
+    }
+
+    .btn-link:hover:not(:disabled) {
+      background: var(--color-blush);
+      color: var(--color-tomato-dark);
+    }
+  }
+
+  .field {
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--color-edge);
+    border-radius: 0.75rem;
+    background: white;
+    font-size: 1rem;
+  }
+
+  .chip {
+    display: flex;
+    align-items: center;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding-left: 1rem;
+    border-radius: 1.375rem;
+    font-weight: 500;
+  }
+
+  /* See-through, so people notice there is more underneath. */
+  .bar {
+    background: rgb(251 245 236 / 0.85);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .bar {
+      background: var(--color-page);
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    .bar,
+    .panel,
+    .btn {
+      box-shadow: 0 0 0 1px var(--color-edge);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active:not(:disabled) {
+      transform: none;
+    }
+  }
 }

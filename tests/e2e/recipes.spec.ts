@@ -72,7 +72,7 @@ test('no label note when nothing is avoided', async ({ page }) => {
 test('headings stay readable on a device in dark mode', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: "What's in your fridge?" })).toHaveCSS('color', 'rgb(23, 23, 23)');
+  await expect(page.getByRole('heading', { name: "What's in your fridge?" })).toHaveCSS('color', 'rgb(46, 33, 26)');
 });
 
 test('the photo button works from the keyboard', async ({ page }) => {
