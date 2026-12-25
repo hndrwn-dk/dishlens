@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addIngredients, makeRecipes, recipeCard, saveKitchen } from './helpers';
+import { addIngredients, choosePhoto, makeRecipes, photo, recipeCard, saveKitchen } from './helpers';
 
 const NOTE = 'AI-made recipe. Check labels.';
 const kitchen = (changes: object) => ({ people: 2, avoid: [], custom: [], goal: 'none', ...changes });
@@ -81,7 +81,7 @@ test('the photo button works from the keyboard', async ({ page }) => {
   await expect(page.getByLabel('Choose a photo')).toBeFocused();
 });
 
-/** Lists everything on screen that is too small, unnamed, or wider than the screen. */
+/** Lists everything on screen that is too small, too faint, unnamed, or wider than the screen. */
 async function problems(page: Page) {
   // Phones zoom out to fit a page that is too wide, so compare with the real screen, not the window.
   return page.evaluate(async (screenWidth) => {
@@ -100,13 +100,54 @@ async function problems(page: Page) {
       const size = parseFloat(getComputedStyle(input).fontSize);
       if (size < 16) found.push(`small text: ${input.getAttribute('placeholder')} ${size}`);
     }
+
+    // Colours can be written in many ways, so let a canvas turn them into red, green, blue and opacity.
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const rgba = (color: string) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+      return [...context.getImageData(0, 0, 1, 1).data].map((value, i) => (i === 3 ? value / 255 : value));
+    };
+    const over = (top: number[], under: number[]) => under.map((value, i) => top[i] * top[3] + value * (1 - top[3]));
+    const behind = (element: Element | null): number[] => {
+      if (!element) return [255, 255, 255];
+      const color = rgba(getComputedStyle(element).backgroundColor);
+      return color[3] === 1 ? color.slice(0, 3) : over(color, behind(element.parentElement));
+    };
+    const light = (color: number[]) => {
+      const [r, g, b] = color.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const element = texts.currentNode.parentElement!;
+      const text = texts.currentNode.textContent!.trim();
+      if (!text || !seen(element) || element.closest('script, style, :disabled, label:has(:disabled)')) continue;
+      const back = behind(element);
+      const [dark, bright] = [light(back), light(over(rgba(getComputedStyle(element).color), back))].sort((a, b) => a - b);
+      const contrast = (bright + 0.05) / (dark + 0.05);
+      if (contrast < 4.5) found.push(`faint text: ${text} ${contrast.toFixed(2)}`);
+    }
     if (document.documentElement.scrollWidth > screenWidth) found.push('page scrolls sideways');
     return found;
   }, page.viewportSize()!.width);
 }
 
-test('every screen is easy to tap and fits', async ({ page }) => {
+for (const width of [undefined, 320]) {
+  test(`every screen is easy to tap and read, and fits ${width ?? 'the device'}`, async ({ page }) => {
+    if (width) await page.setViewportSize({ width, height: 640 });
+    await everyScreen(page);
+  });
+}
+
+async function everyScreen(page: Page) {
   await openRecipes(page, { avoid: ['peanuts', 'halal', 'vegetarian'], custom: ['w'.repeat(40)] });
+  await choosePhoto(page, await photo(page, 1200, 900)); // brings an unsure food and one to avoid
+  await expect(page.getByText('sure?')).toBeVisible();
+  expect(await problems(page)).toEqual([]);
+  await choosePhoto(page, await photo(page, 800, 800));
+  await expect(page.getByText("We couldn't see any food in that photo.")).toBeVisible();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await page.getByRole('button', { name: 'Add food to avoid' }).click();
   expect(await problems(page)).toEqual([]);
@@ -120,7 +161,7 @@ test('every screen is easy to tap and fits', async ({ page }) => {
   await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
   expect(await problems(page)).toEqual([]);
-});
+}
 
 test('Escape closes the swap window and returns to its button', async ({ page }) => {
   await openRecipes(page, {});

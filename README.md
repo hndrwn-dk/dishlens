@@ -1,4 +1,6 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FridgeGenie
+
+Take a photo of your fridge, or type what you have, and get dinner recipes that fit your household. Built with [Next.js](https://nextjs.org).
 
 ## My Kitchen
 
@@ -14,6 +16,12 @@ People can set how many they cook for, foods to avoid, and a goal (less sugar or
 - The browser makes a photo smaller and removes its location before sending it. Photos are never stored or logged.
 - The AI service lists the food it sees. Unsure foods are marked "sure?" so people can check them.
 - `src/components/DataNote.tsx` tells people which company receives their photos and choices. Keep it true when changing the service.
+
+## Look
+
+- Colours and shared styles (`btn`, `panel`, `field`, `bar`) are in `src/app/globals.css`. The browser tests fail when text is too faint to read or a control is too small to tap.
+- The yellow notes are for foods to avoid, and pink ones for errors. The app never uses those colours for anything else.
+- The icon is drawn in `src/app/icon.svg`. After changing it, make new PNG files in `public/icons`, `src/app/apple-icon.png` and `src/app/favicon.ico`.
 
 ## Countries
 
@@ -57,9 +65,7 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+You can start editing the page by modifying `src/app/page.tsx`. The page auto-updates as you edit the file.
 
 ## Learn More
 

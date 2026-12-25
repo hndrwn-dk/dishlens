@@ -166,7 +166,9 @@ test('cooking ends with Finish and goes back to the recipes', async ({ page }) =
   await makeRecipes(page);
   await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook this' }).click();
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  await expect(page.getByRole('button', { name: 'Next step' })).toBeInViewport({ ratio: 1 });
+  const next = page.getByRole('button', { name: 'Next step' });
+  await expect(next).toBeInViewport({ ratio: 1 });
+  expect(await next.evaluate((button) => innerHeight - button.getBoundingClientRect().bottom)).toBeLessThan(24);
   await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByRole('heading', { name: 'Step 2 of 3' })).toBeInViewport();
   await page.getByRole('button', { name: 'Next step' }).click();

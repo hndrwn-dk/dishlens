@@ -22,7 +22,9 @@ export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: Recip
     `${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}`,
     recipe.calories_est && `${recipe.calories_est} cal`,
     recipe.protein_g_est && `${recipe.protein_g_est} g protein`,
-  ].filter(Boolean);
+  ]
+    .filter((fact) => typeof fact === 'string')
+    .map((fact) => fact.replaceAll(' ', '\u00a0')); // keeps "35 g protein" on one line
 
   return (
     <>

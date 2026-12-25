@@ -48,7 +48,7 @@ export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
         </button>
       </TopBar>
 
-      <main className="shell grid items-start gap-4 pt-3 pb-6 lg:grid-cols-[3fr_2fr] lg:gap-8">
+      <main className="shell grid flex-1 content-start items-start gap-4 pt-3 pb-6 lg:grid-cols-[3fr_2fr] lg:gap-8">
         <div className="min-w-0 space-y-4">
           <h1 className="px-1 text-lg font-semibold wrap-anywhere text-quiet">{recipe.title}</h1>
           <div className="h-1.5 overflow-hidden rounded-full bg-blush" aria-hidden>
