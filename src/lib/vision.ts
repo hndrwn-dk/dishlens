@@ -1,4 +1,5 @@
 import { DetectedItem } from '@/types';
+import { chatJson, ServiceError } from './chat';
 
 // Simple ingredient normalization mapping (for future use)
 // const INGREDIENT_MAP: Record<string, string> = {
@@ -33,45 +34,16 @@ function mockDetectIngredients(): DetectedItem[] {
 }
 
 export async function normalizeIngredients(rawText: string): Promise<DetectedItem[]> {
-  const prompt = `You clean noisy grocery terms into canonical ingredient names, with rough amounts.
+  const reply = await chatJson(
+    `You clean noisy grocery terms into canonical ingredient names, with rough amounts.
 Return JSON only: { "items": [{ "name": "", "qty_guess": "", "form": "", "confidence": 0-1 }] }.
-Use singular, lowercase names. If amount unknown, omit.
+Use singular, lowercase names. If amount unknown, omit.`,
+    `Raw: ${rawText}
 
-Raw: ${rawText}
-
-Pantry allowed by default: salt, pepper, oil. Do not invent items.`;
-
-  try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4',
-        messages: [
-          {
-            role: 'system',
-            content: `You clean noisy grocery terms into canonical ingredient names, with rough amounts.
-Return JSON only: { "items": [{ "name": "", "qty_guess": "", "form": "", "confidence": 0-1 }] }.
-Use singular, lowercase names. If amount unknown, omit.`
-          },
-          {
-            role: 'user',
-            content: prompt
-          }
-        ],
-        temperature: 0.3,
-      }),
-    });
-
-    const data = await response.json();
-    const content = data.choices[0].message.content;
-    const parsed = JSON.parse(content);
-    return parsed.items || [];
-  } catch (error) {
-    console.error('Error normalizing ingredients:', error);
-    return [];
-  }
+Pantry allowed by default: salt, pepper, oil. Do not invent items.`,
+    0.3,
+  );
+  const items = (reply as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) throw new ServiceError('bad-json');
+  return items.filter((item) => typeof item?.name === 'string' && item.name.trim());
 }
