@@ -2,10 +2,12 @@
 
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { X, ArrowRight } from 'lucide-react';
-import ErrorNote from '@/components/ErrorNote';
+import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import { AvoidMatch } from '@/lib/avoid';
 import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
+
+const FAILED = "We couldn't swap that just now.";
 
 interface SwapModalProps {
   recipe: Recipe;
@@ -21,7 +23,7 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
   const [swapWith, setSwapWith] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [refused, setRefused] = useState<AvoidMatch[]>([]);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   // A native modal keeps focus inside, closes on Escape and gives focus back afterwards.
   useEffect(() => {
@@ -35,7 +37,7 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
 
     setIsLoading(true);
     setRefused([]);
-    setFailed(false);
+    setFailed(null);
     try {
       const response = await fetch('/api/swap', {
         method: 'POST',
@@ -50,10 +52,10 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
         onSwap(data.recipe);
         close();
       } else {
-        setFailed(true);
+        setFailed(response.status === 429 ? LIMIT_REACHED : FAILED);
       }
     } catch {
-      setFailed(true);
+      setFailed(FAILED);
     } finally {
       setIsLoading(false);
     }
@@ -114,7 +116,7 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
             That would add something you avoid ({refused.map(({ label }) => label).join(', ')}). Try another ingredient.
           </p>
         )}
-        {failed && <ErrorNote message="We couldn't swap that just now." onRetry={handleSwap} />}
+        {failed && <ErrorNote message={failed} onRetry={handleSwap} />}
 
         <div className="flex gap-3 pt-4">
           <button type="button" onClick={close} className="flex-1 min-h-11 px-4 border border-gray-400 text-gray-700 rounded-lg hover:bg-gray-50">

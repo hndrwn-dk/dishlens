@@ -20,7 +20,7 @@ export default defineConfig({
     {
       command: 'npm run start -- -p 3100 -H 127.0.0.1',
       url: APP,
-      env: { OPENAI_BASE_URL: `${FAKE_AI}/v1`, OPENAI_API_KEY: 'test-only' },
+      env: { AI_BASE_URL: `${FAKE_AI}/v1`, AI_API_KEY: 'test-only' },
     },
   ],
 });

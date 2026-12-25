@@ -5,7 +5,7 @@ import { Upload, ChefHat } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
 import CookMode from '@/components/CookMode';
-import ErrorNote from '@/components/ErrorNote';
+import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
 import { AvoidMatch, checkRecipe, findAvoided } from '@/lib/avoid';
@@ -25,10 +25,13 @@ const FAILED: Record<Action, string> = {
   recipes: "We couldn't make recipes just now.",
 };
 
+class LimitReached extends Error {}
+
 const labels = (matches: AvoidMatch[]) => [...new Set(matches.map(({ label }) => label))].join(', ');
 
 async function post<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, { method: 'POST', ...init });
+  if (response.status === 429) throw new LimitReached();
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
   return response.json();
 }
@@ -38,7 +41,7 @@ export default function Home() {
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
   const [made, setMade] = useState<MakeResult | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
-  const [failed, setFailed] = useState<Action | null>(null);
+  const [failed, setFailed] = useState<{ action: Action; message: string } | null>(null);
   const [cookMode, setCookMode] = useState<Recipe | null>(null);
   const [textInput, setTextInput] = useState('');
   const photo = useRef<File | null>(null);
@@ -77,8 +80,8 @@ export default function Home() {
     setFailed(null);
     try {
       await actions[action]();
-    } catch {
-      setFailed(action);
+    } catch (error) {
+      setFailed({ action, message: error instanceof LimitReached ? LIMIT_REACHED : FAILED[action] });
     } finally {
       setBusy(null);
     }
@@ -192,7 +195,7 @@ export default function Home() {
                 </div>
               )}
             </div>
-            {failed && failed !== 'recipes' && <ErrorNote message={FAILED[failed]} onRetry={() => run(failed)} />}
+            {failed && failed.action !== 'recipes' && <ErrorNote message={failed.message} onRetry={() => run(failed.action)} />}
           </div>
         </div>
 
@@ -210,7 +213,7 @@ export default function Home() {
               >
                 {busy === 'recipes' ? 'Generating Recipes...' : 'Generate Recipes'}
               </button>
-              {failed === 'recipes' && <ErrorNote message={FAILED.recipes} onRetry={() => run('recipes')} />}
+              {failed?.action === 'recipes' && <ErrorNote message={failed.message} onRetry={() => run('recipes')} />}
             </div>
           </div>
         )}

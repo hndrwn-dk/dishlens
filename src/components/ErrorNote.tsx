@@ -1,3 +1,6 @@
+export const LIMIT_REACHED =
+  'Lots of people are cooking right now. Try again in a minute, or tomorrow if it keeps happening.';
+
 interface ErrorNoteProps {
   message: string;
   onRetry: () => void;

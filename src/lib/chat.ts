@@ -1,4 +1,6 @@
-export type ServiceErrorCode = 'unreachable' | 'bad-status' | 'bad-json';
+import { DEFAULT_AI_URL } from './aiName';
+
+export type ServiceErrorCode = 'unreachable' | 'bad-status' | 'bad-json' | 'limit';
 
 /** Carries only a fixed code: replies and prompts can contain people's allergies, so they must not reach the logs. */
 export class ServiceError extends Error {
@@ -12,18 +14,20 @@ export const errorCode = (error: unknown) => (error instanceof ServiceError ? er
 
 const TIMEOUT_MS = 60_000;
 
-export async function chatJson(system: string, user: string, temperature: number): Promise<unknown> {
-  const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1';
+export type Content = string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[];
+
+export async function chatJson(system: string, user: Content, temperature: number): Promise<unknown> {
+  const baseUrl = (process.env.AI_BASE_URL || DEFAULT_AI_URL).replace(/\/+$/, '');
   let response: Response;
   try {
     response = await fetch(`${baseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+        Authorization: `Bearer ${process.env.AI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4',
+        model: process.env.AI_MODEL || 'gemini-3.5-flash-lite',
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
@@ -35,7 +39,7 @@ export async function chatJson(system: string, user: string, temperature: number
   } catch {
     throw new ServiceError('unreachable');
   }
-  if (!response.ok) throw new ServiceError('bad-status');
+  if (!response.ok) throw new ServiceError(response.status === 429 ? 'limit' : 'bad-status');
 
   try {
     const data = await response.json();

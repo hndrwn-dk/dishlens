@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { errorCode } from '@/lib/chat';
+import { failure } from '@/lib/failure';
 import { parseKitchen } from '@/lib/kitchen';
 import { makeRecipes } from '@/lib/makeRecipes';
 import { DetectedItem } from '@/types';
@@ -15,7 +15,6 @@ export async function POST(req: NextRequest) {
     const tools = Array.isArray(body.tools) ? body.tools : undefined;
     return NextResponse.json(await makeRecipes(items as DetectedItem[], parseKitchen(body.kitchen), undefined, tools));
   } catch (error) {
-    console.error('Error in recipes API:', errorCode(error));
-    return NextResponse.json({ error: 'Failed to generate recipes' }, { status: 502 });
+    return failure(error, 'Failed to generate recipes');
   }
 }

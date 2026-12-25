@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { errorCode } from '@/lib/chat';
+import { failure } from '@/lib/failure';
 import { parseKitchen } from '@/lib/kitchen';
 import { toRecipe } from '@/lib/recipe';
 import { swapRecipe } from '@/lib/swapRecipe';
@@ -21,7 +21,6 @@ export async function POST(req: NextRequest) {
       ? NextResponse.json({ recipe: result.recipe })
       : NextResponse.json({ avoided: result.avoided }, { status: 422 });
   } catch (error) {
-    console.error('Error in swap API:', errorCode(error));
-    return NextResponse.json({ error: 'Failed to swap ingredient' }, { status: 502 });
+    return failure(error, 'Failed to swap ingredient');
   }
 }

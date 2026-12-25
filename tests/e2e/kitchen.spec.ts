@@ -102,6 +102,26 @@ test('explains a failure and offers to try again', async ({ page }) => {
   await expect(alert).toBeVisible();
 });
 
+const LIMIT = 'Lots of people are cooking right now. Try again in a minute, or tomorrow if it keeps happening.';
+
+test('says so when the free limit is reached, and keeps the ingredients', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'busyday');
+  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: LIMIT })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove busyday' })).toBeVisible();
+});
+
+test('says so when the free limit is reached during a swap', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'tofu');
+  await makeRecipes(page);
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Swap broccoli' }).click();
+  await page.getByLabel('Replace with:').fill('busyday');
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(LIMIT);
+});
+
 test('says why when every recipe is hidden', async ({ page }) => {
   await page.goto('/');
   await avoid(page, 'Peanuts');

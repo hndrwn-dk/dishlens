@@ -46,8 +46,8 @@ createServer(async (request, response) => {
   for await (const chunk of request) body += chunk;
   const [system, user] = JSON.parse(body).messages.map(({ content }) => content);
   const isRecipeWork = !system.includes('noisy grocery terms');
-  if (isRecipeWork && user.includes('outage')) {
-    response.statusCode = 500;
+  if (isRecipeWork && /outage|busyday/.test(user)) {
+    response.statusCode = user.includes('busyday') ? 429 : 500;
     return response.end('down');
   }
   response.setHeader('Content-Type', 'application/json');

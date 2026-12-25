@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { errorCode } from '@/lib/chat';
+import { failure } from '@/lib/failure';
 import { detectIngredients, normalizeIngredients } from '@/lib/vision';
 
 export async function POST(req: NextRequest) {
@@ -23,7 +23,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ items });
   } catch (error) {
-    console.error('Error in detect API:', errorCode(error));
-    return NextResponse.json({ error: 'Failed to detect ingredients' }, { status: 502 });
+    return failure(error, 'Failed to detect ingredients');
   }
 }

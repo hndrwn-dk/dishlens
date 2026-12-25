@@ -15,8 +15,11 @@ Fridge photos are not read yet: every photo returns the same sample ingredients.
 
 | Variable | Needed | Meaning |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | yes | Key for the AI service |
-| `OPENAI_BASE_URL` | no | Another address for the AI service. Default: `https://api.openai.com/v1` |
+| `AI_API_KEY` | yes | Key for the AI service. Gemini keys are free in [Google AI Studio](https://aistudio.google.com/apikey) |
+| `AI_BASE_URL` | no | Address of the AI service. Default: Gemini, `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `AI_MODEL` | no | Model name. Default: `gemini-3.5-flash-lite` |
+
+Any service that accepts OpenAI-style chat requests, with pictures, works. To use DeepSeek, set `AI_API_KEY` to its key, `AI_BASE_URL` to `https://api.deepseek.com/v1` and `AI_MODEL` to `deepseek-flash`, then deploy again so the privacy text names the right company. On a paid service, limit requests per visitor first: the app has no limit of its own.
 
 ## Tests
 
