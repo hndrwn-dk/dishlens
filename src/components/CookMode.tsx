@@ -25,7 +25,10 @@ export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
   };
 
   // Recipes are far down the page, so start at the top or the first step is out of sight.
-  useEffect(() => window.scrollTo(0, 0), []);
+  // The braces matter: scrollTo can return a promise, which React would try to call as a clean-up.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   // Start timer when step has time
   useEffect(() => {

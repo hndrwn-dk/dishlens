@@ -120,3 +120,30 @@ test('re-checks recipes on screen when the avoid list changes', async ({ page })
   await expect(recipeCard(page, 'Chicken Rice')).toHaveCount(0);
   await expect(page.getByText('1 recipe hidden: it contains something you avoid (Vegetarian).')).toBeVisible();
 });
+
+test('stops showing a recipe being cooked when another tab adds a food it contains', async ({ page, context }) => {
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook Now' }).click();
+  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/');
+  await avoid(other, 'Peanuts');
+  await expect(page.getByRole('heading', { name: 'Current Step' })).toHaveCount(0);
+  const notice = page.getByRole('alert').filter({ hasText: 'Peanut Noodles contains something you avoid (Peanuts).' });
+  await expect(notice).toBeInViewport();
+  await notice.getByRole('button', { name: 'OK' }).click();
+  await expect(notice).toHaveCount(0);
+});
+
+test('a list of typed foods becomes separate foods', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page);
+  const card = kitchenCard(page);
+  await card.getByLabel('Another food to avoid').fill('celery, mustard and nuts');
+  await card.getByLabel('Another food to avoid').press('Enter');
+  for (const name of ['celery', 'mustard', 'Peanuts', 'Tree nuts']) {
+    await expect(card.getByRole('button', { name: `Remove ${name}`, exact: true })).toBeVisible();
+  }
+});

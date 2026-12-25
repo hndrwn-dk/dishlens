@@ -6,6 +6,7 @@ People can set how many they cook for, foods to avoid, and a goal (less sugar or
 
 - Settings are saved only in the browser. They are sent with each request to make recipes, and are never logged.
 - Every AI recipe is checked against the avoid list before it is shown. The word lists are in `src/lib/avoidWords.ts`.
+- "Wheat" also covers barley and rye. Halal means no pork or alcohol; the app cannot tell whether meat is certified.
 - The check cannot replace reading labels, and the app says so.
 
 Fridge photos are not read yet: every photo returns the same sample ingredients.

@@ -89,7 +89,9 @@ export default function Home() {
       current && { ...current, recipes: current.recipes.map((recipe) => (recipe === old ? swapped : recipe)) },
     );
 
-  if (cookMode) {
+  // Another tab can add a food to avoid while this one is cooking.
+  const cookingAvoided = cookMode ? checkRecipe(cookMode, kitchen) : [];
+  if (cookMode && !cookingAvoided.length) {
     return <CookMode recipe={cookMode} kitchen={kitchen} onBack={() => setCookMode(null)} />;
   }
 
@@ -103,6 +105,17 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
       <div className="container mx-auto px-4 py-8">
+        {cookMode && (
+          <div role="alert" className="max-w-2xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4">
+            <p>
+              {cookMode.title} contains something you avoid ({labels(cookingAvoided)}).
+            </p>
+            <button onClick={() => setCookMode(null)} className="min-w-11 min-h-11 px-4 bg-white border border-red-300 rounded-lg font-medium hover:bg-red-100">
+              OK
+            </button>
+          </div>
+        )}
+
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-gray-900 mb-2 flex items-center justify-center gap-2">

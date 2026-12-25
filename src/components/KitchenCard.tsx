@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import {
+  addFoods,
   AVOID_IDS,
   AVOID_LABELS,
   AvoidId,
@@ -10,7 +11,6 @@ import {
   Goal,
   Kitchen,
   MAX_CUSTOM,
-  MAX_CUSTOM_LENGTH,
   MAX_PEOPLE,
   MIN_PEOPLE,
   parseKitchen,
@@ -42,12 +42,6 @@ function summary({ people, avoid, custom, goal }: Kitchen): string {
     .join(' · ');
 }
 
-/** "peanut" typed by hand means the ready-made Peanuts, which also knows satay and groundnuts. */
-function readyMade(food: string): AvoidId | undefined {
-  const plain = (text: string) => text.trim().toLowerCase().replace(/s$/, '');
-  return AVOID_IDS.find((id) => plain(AVOID_LABELS[id]) === plain(food));
-}
-
 export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardProps) {
   const [open, setOpen] = useState(() => summary(kitchen) === summary(DEFAULT_KITCHEN));
   const [picking, setPicking] = useState(false);
@@ -64,12 +58,7 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
 
   const addTyped = (event: FormEvent) => {
     event.preventDefault();
-    const id = readyMade(typed);
-    onChange(
-      parseKitchen(
-        id ? { ...kitchen, avoid: [...kitchen.avoid, id] } : { ...kitchen, custom: [...kitchen.custom, typed] },
-      ),
-    );
+    onChange(addFoods(kitchen, typed));
     setTyped('');
   };
 
@@ -153,7 +142,7 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
                     aria-label="Another food to avoid"
                     placeholder="Another food"
                     value={typed}
-                    maxLength={MAX_CUSTOM_LENGTH}
+                    maxLength={200}
                     onChange={(event) => setTyped(event.target.value)}
                     className="flex-1 min-w-0 min-h-11 px-3 text-base bg-white border border-gray-400 rounded-lg"
                   />

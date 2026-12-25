@@ -43,7 +43,9 @@ Tools: ${tools?.length ? tools.join(', ') : 'stovetop, oven'}`,
     0.7,
   );
   const recipes = (reply as { recipes?: unknown } | null)?.recipes;
-  return (Array.isArray(recipes) ? recipes : []).map(toRecipe).filter((recipe) => recipe !== null);
+  return (Array.isArray(recipes) ? recipes : [])
+    .map((recipe) => toRecipe(recipe, kitchen.people))
+    .filter((recipe) => recipe !== null);
 }
 
 export async function swapIngredient(
@@ -62,7 +64,7 @@ Adjust amounts, steps, and time if needed.
 ${kitchenPrompt({ ...kitchen, people: recipe.servings })}`,
     0.7,
   );
-  const swapped = toRecipe((reply as { recipe?: unknown } | null)?.recipe ?? reply);
+  const swapped = toRecipe((reply as { recipe?: unknown } | null)?.recipe ?? reply, recipe.servings);
   if (!swapped) throw new ServiceError('bad-json');
   return swapped;
 }

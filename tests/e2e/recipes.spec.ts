@@ -130,3 +130,10 @@ test('the cooking screen opens at the current step', async ({ page }) => {
   await expect(page.getByText('Step 1 of 3')).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Current Step' })).toBeInViewport();
 });
+
+test('going back from cooking returns to the recipes', async ({ page }) => {
+  await openRecipes(page, {});
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook Now' }).click();
+  await page.getByRole('button', { name: 'Back to Recipes' }).click();
+  await expect(recipeCard(page, 'Chicken Rice')).toBeVisible();
+});
