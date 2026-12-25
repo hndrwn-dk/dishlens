@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { chatJson } from '@/lib/chat';
+import { chatJson, errorCode } from '@/lib/chat';
 
 const reply = (content: string) => Response.json({ choices: [{ message: { content } }] });
 const answerWith = (answer: () => Promise<Response>) => vi.stubGlobal('fetch', vi.fn(answer));
@@ -26,6 +26,25 @@ describe('chatJson', () => {
     expect(await chatJson('s', 'u', 0)).toEqual({ a: 2 });
     answerWith(async () => reply('Here you go:\n```JSON\n{"a":{"b":3}}\n```\nEnjoy!'));
     expect(await chatJson('s', 'u', 0)).toEqual({ a: { b: 3 } });
+  });
+
+  test('tries again when the service is busy for a moment', async () => {
+    let calls = 0;
+    answerWith(async () => (++calls < 3 ? new Response('', { status: 503 }) : reply('{"a":1}')));
+    expect(await chatJson('s', 'u', 0)).toEqual({ a: 1 });
+    expect(calls).toBe(3);
+  });
+
+  test.each([429, 400, 401])('does not try again after status %s', async (status) => {
+    let calls = 0;
+    answerWith(async () => (calls++, new Response('', { status })));
+    await expect(chatJson('s', 'u', 0)).rejects.toThrow();
+    expect(calls).toBe(1);
+  });
+
+  test('says which status it was, for the logs', async () => {
+    answerWith(async () => new Response('secret detail', { status: 401 }));
+    expect(errorCode(await chatJson('s', 'u', 0).catch((error) => error))).toBe('bad-status 401');
   });
 
   test('uses Gemini unless told otherwise', async () => {
