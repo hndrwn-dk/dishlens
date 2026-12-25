@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, ReactNode, useRef, useState } from 'react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Camera, CircleAlert, ImageUp } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
@@ -69,6 +69,15 @@ export default function Home() {
   const [cookMode, setCookMode] = useState<Recipe | null>(null);
   const [textInput, setTextInput] = useState('');
   const photo = useRef<File | null>(null);
+  const [arrivals, setArrivals] = useState(0); // counts the times the page should move to the recipes
+  const arrival = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!arrivals) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    arrival.current?.focus({ preventScroll: true }); // screen readers start reading here
+    arrival.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }, [arrivals]);
 
   const blocked = !ready || busy !== null;
 
@@ -101,6 +110,7 @@ export default function Home() {
           body: JSON.stringify({ items: detectedItems, kitchen }),
         }),
       );
+      setArrivals((count) => count + 1);
     },
   };
 
@@ -137,8 +147,17 @@ export default function Home() {
 
   // Another tab can add a food to avoid while this one is cooking.
   const cookingAvoided = cookMode ? checkRecipe(cookMode, kitchen) : [];
-  if (cookMode && !cookingAvoided.length) {
-    return <CookMode recipe={cookMode} kitchen={kitchen} onBack={() => setCookMode(null)} />;
+  const stopped = cookingAvoided.length > 0;
+  useEffect(() => {
+    if (stopped) window.scrollTo(0, 0); // the reason is at the top
+  }, [stopped]);
+
+  if (cookMode && !stopped) {
+    const leave = () => {
+      setCookMode(null);
+      setArrivals((count) => count + 1);
+    };
+    return <CookMode recipe={cookMode} kitchen={kitchen} onBack={leave} />;
   }
 
   // Settings can change after recipes were made, so check again on every render.
@@ -255,24 +274,25 @@ export default function Home() {
           )}
         </div>
 
-        {/* Recipe Cards */}
         {made && (
-          <div className="max-w-6xl mx-auto" aria-live="polite">
-            {visible.length > 0 && <h2 className="text-2xl font-semibold text-center mb-6">Your Recipe Options</h2>}
+          <section aria-label="Recipes" className="pt-8">
             {visible.length === 0 ? (
-              <p className="text-center">
+              <p ref={arrival} tabIndex={-1} className="mx-auto max-w-2xl text-lg wrap-anywhere">
                 Every recipe contained something you avoid ({labels(hiddenHere.length ? hiddenHere : made.hidden)}). Try adding
                 other ingredients.
               </p>
             ) : (
-              hiddenCount > 0 && (
-                <p className="text-center mb-6">
-                  {hiddenCount} {hiddenCount === 1 ? 'recipe' : 'recipes'} hidden: {hiddenCount === 1 ? 'it contains' : 'they contain'}{' '}
-                  something you avoid ({labels(hiddenHere)}).
+              <>
+                <h2 ref={arrival} tabIndex={-1} className="title mb-4 px-1">
+                  Dinner ideas
+                </h2>
+                <p role="status" className="mb-4 px-1 wrap-anywhere empty:hidden">
+                  {hiddenCount > 0 &&
+                    `${hiddenCount} ${hiddenCount === 1 ? 'recipe hidden: it contains' : 'recipes hidden: they contain'} something you avoid (${labels(hiddenHere)}).`}
                 </p>
-              )
+              </>
             )}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {visible.map((recipe) => (
                 <RecipeCard
                   key={recipes.indexOf(recipe)}
@@ -283,7 +303,7 @@ export default function Home() {
                 />
               ))}
             </div>
-          </div>
+          </section>
         )}
       </main>
     </>

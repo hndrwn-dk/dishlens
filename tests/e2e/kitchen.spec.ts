@@ -146,12 +146,13 @@ test('stops showing a recipe being cooked when another tab adds a food it contai
   await page.goto('/');
   await addIngredients(page, 'rice');
   await makeRecipes(page);
-  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook Now' }).click();
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeVisible();
+  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook this' }).click();
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const other = await context.newPage();
   await other.goto('/');
   await avoid(other, 'Peanuts');
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toHaveCount(0);
   const notice = page.getByRole('alert').filter({ hasText: 'Peanut Noodles contains something you avoid (Peanuts).' });
   await expect(notice).toBeInViewport();
   await notice.getByRole('button', { name: 'OK' }).click();

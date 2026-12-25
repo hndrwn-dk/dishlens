@@ -1,5 +1,5 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { addIngredients, kitchenCard, makeRecipes, recipeCard, saveKitchen } from './helpers';
+import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard, saveKitchen } from './helpers';
 
 /** Width and height, from the start of a PNG. */
 const pngSize = (png: Buffer) => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
@@ -127,4 +127,72 @@ test('the bars never cover the control that has focus', async ({ page }) => {
     if (name !== null) covered.push(name);
   }
   expect(covered).toEqual([]);
+});
+
+test('a recipe card names every ingredient, each with its own swap', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'feast');
+  await makeRecipes(page);
+  const card = recipeCard(page, 'Sunday Feast');
+  for (const item of ['beef', 'potato', 'carrot', 'onion', 'garlic', 'walnuts in a very long and careful description']) {
+    await expect(card.getByRole('listitem').filter({ hasText: item })).toContainText('200 g');
+    await expect(card.getByRole('button', { name: `Swap ${item}`, exact: true })).toBeVisible();
+  }
+});
+
+test('the page moves to new recipes, for eyes and for screen readers', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  const heading = page.getByRole('heading', { name: 'Dinner ideas' });
+  await expect(heading).toBeFocused();
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  await expect(recipeCard(page, 'Chicken Rice').getByRole('heading')).toBeInViewport();
+});
+
+test('the page moves to the reason when every recipe is hidden', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page, 'Peanuts');
+  await addIngredients(page, 'onlypeanut');
+  await page.getByRole('button', { name: 'Make recipes' }).click();
+  const reason = page.getByText('Every recipe contained something you avoid (Peanuts).');
+  await expect(reason).toBeFocused();
+  await expect(reason).toBeInViewport({ ratio: 1 });
+});
+
+test('cooking ends with Finish and goes back to the recipes', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook this' }).click();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await expect(page.getByRole('button', { name: 'Next step' })).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByRole('heading', { name: 'Step 2 of 3' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { name: 'Dinner ideas' })).toBeInViewport();
+});
+
+test("says Time's up when a timer ends, only on that step", async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook this' }).click();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByRole('timer')).toContainText('10:00');
+  await page.clock.runFor(4 * 60_000);
+  await expect(page.getByRole('timer')).toContainText('6:00');
+  await page.getByRole('button', { name: 'Pause timer' }).click();
+  await page.clock.runFor(60_000);
+  await expect(page.getByRole('timer')).toContainText('6:00');
+  await page.getByRole('button', { name: 'Start timer' }).click();
+  await page.clock.fastForward(6 * 60_000 + 1000); // as if the phone slept
+  await expect(page.getByText("Time's up")).toBeVisible();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.getByText("Time's up")).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByRole('timer')).toContainText('10:00');
 });

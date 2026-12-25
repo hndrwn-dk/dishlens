@@ -41,11 +41,12 @@ test('keen cook: no setup, swaps an ingredient and cooks to the end', async ({ p
   await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Swap broccoli' }).click();
   await page.getByLabel('Replace with:').fill('green beans');
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
-  await recipeCard(page, 'Tofu Stir-fry with green beans').getByRole('button', { name: 'Cook Now' }).click();
-  await page.getByRole('button', { name: 'Next Step' }).click();
-  await page.getByRole('button', { name: 'Next Step' }).click();
+  await recipeCard(page, 'Tofu Stir-fry with green beans').getByRole('button', { name: 'Cook this' }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByText('Step 3 of 3')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Next Step' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { name: 'Dinner ideas' })).toBeInViewport();
 });
 
 test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) => {

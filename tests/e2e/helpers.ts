@@ -20,7 +20,7 @@ export async function addIngredients(page: Page, text: string) {
 
 export async function makeRecipes(page: Page) {
   await page.getByRole('button', { name: 'Make recipes' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Recipe Options' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dinner ideas' })).toBeVisible();
 }
 
 export async function saveKitchen(page: Page, kitchen: object) {

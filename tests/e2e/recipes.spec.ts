@@ -57,15 +57,15 @@ test('a failed swap says so and keeps the recipe', async ({ page }) => {
 test('the label note shows wherever a recipe does, once something is avoided', async ({ page }) => {
   await openRecipes(page, { custom: ['celery'] });
   await expect(recipeCard(page, 'Chicken Rice').getByText(NOTE)).toBeVisible();
-  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook Now' }).click();
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook this' }).click();
   await expect(page.getByText(NOTE)).toBeVisible();
 });
 
 test('no label note when nothing is avoided', async ({ page }) => {
   await openRecipes(page, {});
   await expect(page.getByText(NOTE)).toHaveCount(0);
-  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook Now' }).click();
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeVisible();
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook this' }).click();
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toBeVisible();
   await expect(page.getByText(NOTE)).toHaveCount(0);
 });
 
@@ -116,8 +116,8 @@ test('every screen is easy to tap and fits', async ({ page }) => {
   expect(await problems(page)).toEqual([]);
   await page.keyboard.press('Escape');
 
-  await card.getByRole('button', { name: 'Cook Now' }).click();
-  await page.getByRole('button', { name: 'Next Step' }).click();
+  await card.getByRole('button', { name: 'Cook this' }).click();
+  await page.getByRole('button', { name: 'Next step' }).click();
   await expect(page.getByRole('button', { name: 'Pause timer' })).toBeVisible();
   expect(await problems(page)).toEqual([]);
 });
@@ -134,14 +134,14 @@ test('Escape closes the swap window and returns to its button', async ({ page })
 
 test('the cooking screen opens at the current step', async ({ page }) => {
   await openRecipes(page, {});
-  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook Now' }).click();
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook this' }).click();
   await expect(page.getByText('Step 1 of 3')).toBeInViewport();
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toBeInViewport();
 });
 
 test('going back from cooking returns to the recipes', async ({ page }) => {
   await openRecipes(page, {});
-  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook Now' }).click();
-  await page.getByRole('button', { name: 'Back to Recipes' }).click();
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook this' }).click();
+  await page.getByRole('button', { name: 'Back to recipes' }).click();
   await expect(recipeCard(page, 'Chicken Rice')).toBeVisible();
 });

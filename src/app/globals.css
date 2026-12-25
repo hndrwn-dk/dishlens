@@ -243,6 +243,17 @@
     }
   }
 
+  .step {
+    transition:
+      opacity 0.3s,
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+  }
+
   /* See-through, so people notice there is more underneath. */
   .bar {
     background: rgb(251 245 236 / 0.85);
@@ -272,6 +283,10 @@
     .sheet {
       transform: none;
       transition-property: opacity, overlay, display;
+    }
+
+    .step {
+      transition-property: opacity;
     }
 
     @starting-style {
