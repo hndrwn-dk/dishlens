@@ -35,7 +35,7 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
 
   return (
     <>
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
+      <article className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
         {/* Recipe Image Placeholder */}
         <div className="h-48 bg-gradient-to-br from-green-100 to-blue-100 flex items-center justify-center">
           <ChefHat className="w-16 h-16 text-green-400" />
@@ -115,7 +115,7 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
             Cook Now
           </button>
         </div>
-      </div>
+      </article>
 
       {showSwap && (
         <SwapModal
