@@ -162,6 +162,69 @@
     font-weight: 500;
   }
 
+  /* Closing reverses the opening, from wherever the window is at that moment. */
+  .sheet {
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    margin: auto 0 0;
+    padding: 1.25rem max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom))
+      max(1.25rem, env(safe-area-inset-left));
+    border-radius: 1.75rem 1.75rem 0 0;
+    background: var(--color-card);
+    color: var(--color-ink);
+    opacity: 0;
+    transform: translateY(100%);
+    transition:
+      transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.2s,
+      overlay 0.35s allow-discrete,
+      display 0.35s allow-discrete;
+  }
+
+  .sheet::backdrop {
+    background: rgb(46 33 26 / 0);
+    transition:
+      background-color 0.35s,
+      overlay 0.35s allow-discrete,
+      display 0.35s allow-discrete;
+  }
+
+  .sheet[open] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .sheet[open]::backdrop {
+    background: rgb(46 33 26 / 0.45);
+  }
+
+  @starting-style {
+    .sheet[open] {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+
+    .sheet[open]::backdrop {
+      background: rgb(46 33 26 / 0);
+    }
+  }
+
+  @media (width >= 40rem) {
+    .sheet {
+      max-width: 28rem;
+      margin: auto;
+      border-radius: 1.75rem;
+      transform: scale(0.96);
+    }
+
+    @starting-style {
+      .sheet[open] {
+        transform: scale(0.96);
+      }
+    }
+  }
+
   /* See-through, so people notice there is more underneath. */
   .bar {
     background: rgb(251 245 236 / 0.85);
@@ -186,6 +249,17 @@
   @media (prefers-reduced-motion: reduce) {
     .btn:active:not(:disabled) {
       transform: none;
+    }
+
+    .sheet {
+      transform: none;
+      transition-property: opacity, overlay, display;
+    }
+
+    @starting-style {
+      .sheet[open] {
+        transform: none;
+      }
     }
   }
 }

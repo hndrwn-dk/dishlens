@@ -18,7 +18,7 @@ async function openRecipes(page: Page, settings: object) {
 
 async function swap(page: Page, title: string, from: string, to: string) {
   await recipeCard(page, title).getByRole('button', { name: `Swap ${from}` }).click();
-  const dialog = page.getByRole('dialog', { name: 'Swap Ingredient' });
+  const dialog = page.getByRole('dialog', { name: 'Swap ingredient' });
   await expect(dialog.getByLabel('Select ingredient to swap:')).toHaveValue(from);
   await dialog.getByLabel('Replace with:').fill(to);
   await dialog.getByRole('button', { name: 'Swap', exact: true }).click();
@@ -84,7 +84,10 @@ test('the photo button works from the keyboard', async ({ page }) => {
 /** Lists everything on screen that is too small, unnamed, or wider than the screen. */
 async function problems(page: Page) {
   // Phones zoom out to fit a page that is too wide, so compare with the real screen, not the window.
-  return page.evaluate((screenWidth) => {
+  return page.evaluate(async (screenWidth) => {
+    // Measure once windows have stopped moving. Waiting marks turn forever, so leave those out.
+    const moving = document.getAnimations().filter((one) => one.effect?.getTiming().iterations !== Infinity);
+    await Promise.allSettled(moving.map(({ finished }) => finished));
     const found: string[] = [];
     const seen = (element: Element) => element.getClientRects().length > 0;
     for (const button of [...document.querySelectorAll('button')].filter(seen)) {

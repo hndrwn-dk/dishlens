@@ -15,7 +15,7 @@ interface RecipeCardProps {
 }
 
 export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: RecipeCardProps) {
-  const [swapping, setSwapping] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState<{ item: string; id: number } | null>(null);
 
   // Add null checks to prevent errors
   if (!recipe) {
@@ -94,7 +94,7 @@ export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: Recip
                     <span>{ingredient.item}</span>
                   </span>
                   <button
-                    onClick={() => setSwapping(ingredient.item)}
+                    onClick={() => setSwapping({ item: ingredient.item, id: Date.now() })}
                     aria-label={`Swap ${ingredient.item}`}
                     className="min-w-11 min-h-11 px-2 text-green-800 hover:bg-green-50 rounded-lg text-sm"
                   >
@@ -135,8 +135,9 @@ export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: Recip
 
       {swapping && (
         <SwapModal
+          key={swapping.id} // a new window each time, so one can open while the last is closing
           recipe={recipe}
-          ingredient={swapping}
+          ingredient={swapping.item}
           kitchen={kitchen}
           onSwap={onSwap}
           onClose={() => setSwapping(null)}
