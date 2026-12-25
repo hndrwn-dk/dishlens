@@ -4,6 +4,11 @@ import { addIngredients, makeRecipes, recipeCard, saveKitchen } from './helpers'
 const NOTE = 'AI-made recipe. Check labels.';
 const kitchen = (changes: object) => ({ people: 2, avoid: [], custom: [], goal: 'none', ...changes });
 
+test('the browser tab shows the app name', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle('FridgeGenie');
+});
+
 async function openRecipes(page: Page, settings: object) {
   await saveKitchen(page, kitchen(settings));
   await page.goto('/');
