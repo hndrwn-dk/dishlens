@@ -2,14 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Clock, Play, Pause, RotateCcw, Check } from 'lucide-react';
+import LabelNote from '@/components/LabelNote';
+import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
 
 interface CookModeProps {
   recipe: Recipe;
+  kitchen: Kitchen;
   onBack: () => void;
 }
 
-export default function CookMode({ recipe, onBack }: CookModeProps) {
+export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
   const [currentStep, setCurrentStep] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(0);
@@ -93,27 +96,31 @@ export default function CookMode({ recipe, onBack }: CookModeProps) {
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
           <button
             onClick={onBack}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+            className="min-h-11 flex items-center gap-2 text-gray-700 hover:text-gray-900"
           >
             <ArrowLeft className="w-5 h-5" />
             Back to Recipes
           </button>
-          <div className="text-center">
+          <div className="w-full md:w-auto md:flex-1 text-center min-w-0">
             <h1 className="text-2xl font-bold text-gray-900">{recipe.title}</h1>
             <p className="text-gray-600">
               Step {currentStep + 1} of {recipe.steps?.length || 0}
             </p>
           </div>
-          <div className="w-24"></div> {/* Spacer for centering */}
+          <div className="hidden md:block w-24"></div> {/* Spacer for centering */}
+        </div>
+
+        <div className="max-w-4xl mx-auto mb-4 empty:hidden">
+          <LabelNote kitchen={kitchen} />
         </div>
 
         <div className="max-w-4xl mx-auto grid lg:grid-cols-3 gap-8">
           {/* Main Cooking Area */}
           <div className="lg:col-span-2">
-            <div className="bg-white rounded-2xl shadow-lg p-8">
+            <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-8">
               {/* Timer */}
               {timeRemaining > 0 && (
                 <div className="mb-8 text-center">
@@ -125,13 +132,15 @@ export default function CookMode({ recipe, onBack }: CookModeProps) {
                     <div className="flex gap-2">
                       <button
                         onClick={() => setIsTimerRunning(!isTimerRunning)}
-                        className="p-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                        aria-label={isTimerRunning ? 'Pause timer' : 'Start timer'}
+                        className="w-11 h-11 flex items-center justify-center bg-green-700 text-white rounded-lg hover:bg-green-800"
                       >
                         {isTimerRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       </button>
                       <button
                         onClick={resetTimer}
-                        className="p-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+                        aria-label="Reset timer"
+                        className="w-11 h-11 flex items-center justify-center bg-gray-600 text-white rounded-lg hover:bg-gray-700"
                       >
                         <RotateCcw className="w-4 h-4" />
                       </button>
@@ -160,7 +169,7 @@ export default function CookMode({ recipe, onBack }: CookModeProps) {
                 <button
                   onClick={nextStep}
                   disabled={currentStep === (recipe.steps?.length || 0) - 1}
-                  className="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-6 py-3 bg-green-700 text-white rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Next Step
                 </button>
@@ -190,9 +199,10 @@ export default function CookMode({ recipe, onBack }: CookModeProps) {
               <h3 className="text-lg font-semibold mb-4">All Steps</h3>
               <div className="space-y-3">
                 {recipe.steps?.map((step, index) => (
-                  <div
+                  <button
                     key={index}
-                    className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                    aria-current={index === currentStep ? 'step' : undefined}
+                    className={`w-full text-left p-3 rounded-lg cursor-pointer transition-colors ${
                       index === currentStep
                         ? 'bg-green-100 border-2 border-green-500'
                         : completedSteps.has(index)
@@ -214,7 +224,7 @@ export default function CookMode({ recipe, onBack }: CookModeProps) {
                         <span className="text-xs text-gray-500">Step {index + 1}</span>
                       </div>
                     </div>
-                  </div>
+                  </button>
                 )) || []}
               </div>
             </div>

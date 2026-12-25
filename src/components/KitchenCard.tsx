@@ -74,8 +74,8 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
   };
 
   const chip = (label: string, onRemove: () => void) => (
-    <li key={label} className="flex items-center bg-orange-100 text-orange-900 rounded-full pl-4">
-      <span className="font-medium break-words min-w-0">{label}</span>
+    <li key={label} className="max-w-full flex items-center bg-orange-100 text-orange-900 rounded-full pl-4">
+      <span className="font-medium wrap-anywhere min-w-0">{label}</span>
       <button onClick={onRemove} aria-label={`Remove ${label}`} className="w-11 h-11 flex shrink-0 items-center justify-center rounded-full hover:bg-orange-200">
         <X className="w-4 h-4" aria-hidden />
       </button>
@@ -95,7 +95,7 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
         </button>
       </div>
 
-      {!open && <p className="text-gray-700 break-words">{summary(kitchen)}</p>}
+      {!open && <p className="text-gray-700 wrap-anywhere">{summary(kitchen)}</p>}
       {!saved && <p role="status" className="mt-2 text-red-800">Could not save on this device.</p>}
 
       {open && (
@@ -172,7 +172,7 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
                 <p>{"No pork or alcohol. We can't tell if meat is halal-certified."}</p>
               )}
               {kitchen.custom.length > 0 && (
-                <p className="break-words">{kitchen.custom.join(', ')}: checked by name only</p>
+                <p className="wrap-anywhere">{kitchen.custom.join(', ')}: checked by name only</p>
               )}
             </div>
           </div>

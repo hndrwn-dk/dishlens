@@ -1,17 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, Star, ChefHat, Flame } from 'lucide-react';
+import { Clock, Star, ChefHat, Flame, Users } from 'lucide-react';
+import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
+import LabelNote from './LabelNote';
 import SwapModal from './SwapModal';
 
 interface RecipeCardProps {
   recipe: Recipe;
+  kitchen: Kitchen;
+  onSwap: (recipe: Recipe) => void;
   onCookNow: () => void;
 }
 
-export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
-  const [showSwap, setShowSwap] = useState(false);
+export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: RecipeCardProps) {
+  const [swapping, setSwapping] = useState<string | null>(null);
 
   // Add null checks to prevent errors
   if (!recipe) {
@@ -54,7 +58,7 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
           </div>
 
           {/* Score and Difficulty */}
-          <div className="flex items-center gap-3 mb-4">
+          <div className="flex flex-wrap items-center gap-3 mb-4">
             <div className="flex items-center gap-1">
               <Star className="w-4 h-4 text-yellow-500" />
               <span className={`font-semibold ${getScoreColor(recipe.score?.total || 0)}`}>
@@ -65,17 +69,24 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
               {recipe.difficulty}
             </span>
             {recipe.calories_est && (
-              <div className="flex items-center gap-1 text-xs text-gray-500">
-                <Flame className="w-3 h-3" />
+              <div className="flex items-center gap-1 text-xs text-gray-600">
+                <Flame className="w-3 h-3" aria-hidden />
                 <span>{recipe.calories_est} cal</span>
               </div>
             )}
+            {recipe.protein_g_est && <span className="text-xs text-gray-600">{recipe.protein_g_est} g protein</span>}
+            <div className="flex items-center gap-1 text-xs text-gray-600">
+              <Users className="w-3 h-3" aria-hidden />
+              <span>
+                {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}
+              </span>
+            </div>
           </div>
 
           {/* Ingredients Preview */}
           <div className="mb-4">
             <h4 className="text-sm font-medium text-gray-700 mb-2">Ingredients:</h4>
-            <ul className="text-sm text-gray-600 space-y-1">
+            <ul className="text-sm text-gray-600">
               {recipe.ingredients?.slice(0, 4).map((ingredient, index) => (
                 <li key={index} className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
@@ -83,8 +94,9 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
                     <span>{ingredient.item}</span>
                   </span>
                   <button
-                    onClick={() => setShowSwap(true)}
-                    className="text-green-600 hover:text-green-700 text-xs"
+                    onClick={() => setSwapping(ingredient.item)}
+                    aria-label={`Swap ${ingredient.item}`}
+                    className="min-w-11 min-h-11 px-2 text-green-800 hover:bg-green-50 rounded-lg text-sm"
                   >
                     swap
                   </button>
@@ -107,20 +119,27 @@ export default function RecipeCard({ recipe, onCookNow }: RecipeCardProps) {
             </div>
           )}
 
+          <div className="mb-4 empty:hidden">
+            <LabelNote kitchen={kitchen} />
+          </div>
+
           {/* Action Button */}
           <button
             onClick={onCookNow}
-            className="w-full bg-green-600 text-white py-3 px-4 rounded-xl font-semibold hover:bg-green-700 transition-colors"
+            className="w-full bg-green-700 text-white py-3 px-4 rounded-xl font-semibold hover:bg-green-800 transition-colors"
           >
             Cook Now
           </button>
         </div>
       </article>
 
-      {showSwap && (
+      {swapping && (
         <SwapModal
           recipe={recipe}
-          onClose={() => setShowSwap(false)}
+          ingredient={swapping}
+          kitchen={kitchen}
+          onSwap={onSwap}
+          onClose={() => setSwapping(null)}
         />
       )}
     </>

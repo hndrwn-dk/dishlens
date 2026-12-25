@@ -46,7 +46,7 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
           return (
             <li
               key={index}
-              className={`flex items-center pl-4 rounded-full ${avoided ? 'bg-gray-200 text-gray-700' : 'bg-green-100 text-green-900'}`}
+              className={`max-w-full flex items-center pl-4 rounded-full ${avoided ? 'bg-gray-200 text-gray-700' : 'bg-green-100 text-green-900'}`}
             >
               {editingItem === index ? (
                 <input
@@ -61,7 +61,7 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
                 />
               ) : (
                 <>
-                  <span className="font-medium break-words min-w-0">{avoided ? <del>{item.name}</del> : item.name}</span>
+                  <span className="font-medium wrap-anywhere min-w-0">{avoided ? <del>{item.name}</del> : item.name}</span>
                   {avoided && <span className="ml-2 text-sm">not used</span>}
                   {item.qty_guess && !avoided && <span className="ml-2 text-sm">({item.qty_guess})</span>}
                   <button

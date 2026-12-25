@@ -84,8 +84,13 @@ export default function Home() {
     }
   };
 
+  const replaceRecipe = (old: Recipe, swapped: Recipe) =>
+    setMade((current) =>
+      current && { ...current, recipes: current.recipes.map((recipe) => (recipe === old ? swapped : recipe)) },
+    );
+
   if (cookMode) {
-    return <CookMode recipe={cookMode} onBack={() => setCookMode(null)} />;
+    return <CookMode recipe={cookMode} kitchen={kitchen} onBack={() => setCookMode(null)} />;
   }
 
   // Settings can change after recipes were made, so check again on every render.
@@ -118,12 +123,12 @@ export default function Home() {
 
             {/* Image Upload */}
             <div className="mb-6">
-              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 has-focus-visible:outline-2 has-focus-visible:outline-green-700">
                 <Upload className="w-8 h-8 text-gray-400 mb-2" aria-hidden />
-                <span className="text-sm text-gray-500">Upload fridge photo</span>
+                <span className="text-sm text-gray-600">Upload fridge photo</span>
                 <input
                   type="file"
-                  className="hidden"
+                  className="sr-only"
                   accept="image/*"
                   onChange={(event) => {
                     photo.current = event.target.files?.[0] ?? null;
@@ -216,7 +221,13 @@ export default function Home() {
             )}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {visible.map((recipe) => (
-                <RecipeCard key={recipes.indexOf(recipe)} recipe={recipe} onCookNow={() => setCookMode(recipe)} />
+                <RecipeCard
+                  key={recipes.indexOf(recipe)}
+                  recipe={recipe}
+                  kitchen={kitchen}
+                  onSwap={(swapped) => replaceRecipe(recipe, swapped)}
+                  onCookNow={() => setCookMode(recipe)}
+                />
               ))}
             </div>
           </div>
