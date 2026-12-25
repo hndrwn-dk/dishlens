@@ -108,12 +108,8 @@ test('the closed kitchen card names every food in full', async ({ page }) => {
   expect(cut).toBe(0);
 });
 
-test('the bars never cover the control that has focus', async ({ page }) => {
-  await saveKitchen(page, EVERYTHING);
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
-  await page.goto('/');
-  await addIngredients(page, 'rice, carrot');
-  await kitchenCard(page).getByRole('button', { name: 'Edit' }).click();
+/** Moves through the page by keyboard and lists the controls that a bar covers while they have focus. */
+async function coveredControls(page: Page) {
   const covered: string[] = [];
   for (const key of [...Array(45).fill('Tab'), ...Array(45).fill('Shift+Tab')]) {
     await page.keyboard.press(key);
@@ -126,7 +122,65 @@ test('the bars never cover the control that has focus', async ({ page }) => {
     });
     if (name !== null) covered.push(name);
   }
-  expect(covered).toEqual([]);
+  return covered;
+}
+
+test('the bars never cover the control that has focus', async ({ page }) => {
+  await saveKitchen(page, EVERYTHING);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+  await page.goto('/');
+  await addIngredients(page, 'rice, carrot');
+  await kitchenCard(page).getByRole('button', { name: 'Edit' }).click();
+  expect(await coveredControls(page)).toEqual([]);
+});
+
+test('a failed recipe request is shown without filling a small screen', async ({ page }) => {
+  await page.route('**/api/recipes', (route) => route.fulfill({ status: 429, json: {} }));
+  await saveKitchen(page, EVERYTHING);
+  await page.setViewportSize({ width: Math.min(page.viewportSize()!.width, 375), height: 600 });
+  await page.goto('/');
+  await addIngredients(page, 'rice, carrot');
+  await kitchenCard(page).getByRole('button', { name: 'Edit' }).click();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.getByRole('button', { name: 'Make recipes' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 });
+  expect(await coveredControls(page)).toEqual([]);
+});
+
+test('the label warning is in view while cooking a long step', async ({ page }) => {
+  await page.route('**/api/recipes', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const recipe of body.recipes) recipe.steps[0] = `${'Stir the rice slowly and keep the heat low. '.repeat(6)}Cook 10 min.`;
+    await route.fulfill({ response, json: body });
+  });
+  await page.setViewportSize({ width: 360, height: 640 });
+  await saveKitchen(page, { people: 4, avoid: ['peanuts'], custom: [], goal: 'none' });
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Cook this' }).click();
+  await expect(page.getByText('Check labels')).toBeInViewport({ ratio: 1 });
+});
+
+test('windows close from where they are, also in browsers without the overlay property', async ({ page }) => {
+  await openSwap(page);
+  await page.waitForTimeout(500);
+  await page.addStyleTag({ content: '.sheet { transition: transform 0.35s, opacity 0.2s, display 0.35s allow-discrete !important; }' });
+  const jump = await page.getByRole('dialog').evaluate(async (dialog: HTMLDialogElement) => {
+    // Where the middle of the window would be without its own closing movement.
+    const middle = () => {
+      const { top, bottom } = dialog.getBoundingClientRect();
+      return (top + bottom) / 2 - new DOMMatrix(getComputedStyle(dialog).transform).m42;
+    };
+    const start = middle();
+    dialog.close();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return Math.abs(middle() - start);
+  });
+  expect(jump).toBeLessThan(5);
 });
 
 test('a recipe card names every ingredient, each with its own swap', async ({ page }) => {

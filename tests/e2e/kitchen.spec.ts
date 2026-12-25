@@ -36,7 +36,7 @@ test('still works when the browser refuses to save', async ({ page }) => {
   });
   await page.goto('/');
   await avoid(page, 'Peanuts');
-  await expect(kitchenCard(page).getByText('Could not save on this device.')).toBeVisible();
+  await expect(kitchenCard(page).getByRole('alert')).toHaveText('Could not save on this device.');
   await expect(kitchenCard(page).getByRole('button', { name: 'Remove Peanuts' })).toBeVisible();
 });
 

@@ -6,18 +6,13 @@ import LabelNote from '@/components/LabelNote';
 import StepTimer from '@/components/StepTimer';
 import TopBar from '@/components/TopBar';
 import { Kitchen } from '@/lib/kitchen';
+import { secondsIn } from '@/lib/stepTime';
 import { Recipe } from '@/types';
 
 interface CookModeProps {
   recipe: Recipe;
   kitchen: Kitchen;
   onBack: () => void;
-}
-
-/** Seconds named in a step: "bake 12 min" is 720. */
-function secondsIn(step: string): number {
-  const match = step.match(/(\d+)\s*min/);
-  return match ? parseInt(match[1]) * 60 : 0;
 }
 
 export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
@@ -51,6 +46,7 @@ export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
       <main className="shell grid flex-1 content-start items-start gap-4 pt-3 pb-6 lg:grid-cols-[3fr_2fr] lg:gap-8">
         <div className="min-w-0 space-y-4">
           <h1 className="px-1 text-lg font-semibold wrap-anywhere text-quiet">{recipe.title}</h1>
+          <LabelNote kitchen={kitchen} />
           <div className="h-1.5 overflow-hidden rounded-full bg-blush" aria-hidden>
             <div
               className="h-full origin-left rounded-full bg-tomato transition-transform duration-300 motion-reduce:transition-none"
@@ -66,7 +62,6 @@ export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
             </p>
           </div>
           {seconds > 0 && <StepTimer key={current} seconds={seconds} />}
-          <LabelNote kitchen={kitchen} />
         </div>
 
         <div className="min-w-0 space-y-4">

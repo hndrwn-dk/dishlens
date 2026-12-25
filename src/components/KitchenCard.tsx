@@ -3,6 +3,7 @@
 import { FormEvent, useState } from 'react';
 import { Check, Minus, Plus, X } from 'lucide-react';
 import DataNote, { AI_SERVICE } from '@/components/DataNote';
+import ErrorNote from '@/components/ErrorNote';
 import {
   addFoods,
   AVOID_IDS,
@@ -94,7 +95,11 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
           )}
         </>
       )}
-      {!saved && <p role="status" className="mt-2 text-alert-ink">Could not save on this device.</p>}
+      {!saved && (
+        <div className="mt-2">
+          <ErrorNote message="Could not save on this device." />
+        </div>
+      )}
 
       {open && (
         <div className="mt-2 space-y-6">

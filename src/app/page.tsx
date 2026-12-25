@@ -50,6 +50,9 @@ async function post<T>(url: string, init: RequestInit): Promise<T> {
   return response.json();
 }
 
+/** Kept outside the page's code so that React runs it only when the note appears. */
+const showNote = (note: HTMLElement | null) => note?.scrollIntoView({ block: 'nearest' });
+
 function Waiting({ children }: { children: ReactNode }) {
   return (
     <p className="flex items-center justify-center gap-3 text-quiet">
@@ -259,10 +262,16 @@ export default function Home() {
 
           <div className="min-h-28">{ready && <KitchenCard kitchen={kitchen} onChange={setKitchen} saved={saved} />}</div>
 
+          {/* Above the bar and not in it: there it would hide most of a small screen. */}
+          {failed?.action === 'recipes' && (
+            <div ref={showNote}>
+              <ErrorNote message={failed.message} onRetry={() => run('recipes')} />
+            </div>
+          )}
+
           {/* Stays at the bottom of the screen until the page is scrolled past it. */}
           {detectedItems.length > 0 && (
             <div className="bar sticky bottom-0 -mx-4 space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              {failed?.action === 'recipes' && <ErrorNote message={failed.message} onRetry={() => run('recipes')} />}
               <p className="text-center text-sm font-medium wrap-anywhere">{barSummary(kitchen)}</p>
               <button onClick={() => run('recipes')} disabled={blocked || allAvoided} className="btn btn-main min-h-14 w-full text-lg">
                 Make recipes
