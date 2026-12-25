@@ -15,6 +15,10 @@ People can set how many they cook for, foods to avoid, and a goal (less sugar or
 - The AI service lists the food it sees. Unsure foods are marked "sure?" so people can check them.
 - `src/components/DataNote.tsx` tells people which company receives their photos and choices. Keep it true when changing the service.
 
+## Countries
+
+Google's [terms](https://ai.google.dev/gemini-api/terms) do not allow free Gemini in apps for people in the European Economic Area, the United Kingdom or Switzerland. While Gemini is the AI service, `src/middleware.ts` shows visitors there a short message and refuses their requests. It uses the country that Vercel adds to each request, so another host needs its own way to know the country. With a paid Gemini key, remove `src/middleware.ts`.
+
 ## Settings for developers
 
 | Variable | Needed | Meaning |
