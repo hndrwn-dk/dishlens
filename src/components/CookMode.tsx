@@ -24,6 +24,9 @@ export default function CookMode({ recipe, kitchen, onBack }: CookModeProps) {
     return timeMatch ? parseInt(timeMatch[1]) * 60 : 0; // Convert to seconds
   };
 
+  // Recipes are far down the page, so start at the top or the first step is out of sight.
+  useEffect(() => window.scrollTo(0, 0), []);
+
   // Start timer when step has time
   useEffect(() => {
     const timeInStep = extractTimeFromStep(recipe.steps?.[currentStep] || '');
