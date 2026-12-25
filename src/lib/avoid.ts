@@ -36,6 +36,12 @@ function toWords(text: string): string[] {
   );
 }
 
+/** The same food, ignoring capitals, accents, punctuation and plurals. */
+export function sameFood(a: string, b: string): boolean {
+  const [first, second] = [a, b].map((name) => toWords(name).filter((word) => word !== PAUSE));
+  return first.length === second.length && first.every((word, i) => sameWord(word, second[i]));
+}
+
 const joinTexts = (texts: string[]) => texts.flatMap((text) => [...toWords(text), END]);
 
 function indexOfPhrase(text: string[], phrase: string[]): number {
