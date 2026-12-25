@@ -27,7 +27,8 @@ test('family cook: five people, one child cannot eat peanuts', async ({ page }) 
   await expect(page.getByRole('article').getByText('5 servings')).toHaveCount(3);
 
   await page.reload();
-  await expect(card.getByText('5 people · Avoid: Peanuts')).toBeVisible();
+  await expect(card.getByText('Cooking for 5')).toBeVisible();
+  await expect(card.getByRole('list', { name: 'Foods you avoid' })).toHaveText('Peanuts');
 });
 
 test('keen cook: no setup, swaps an ingredient and cooks to the end', async ({ page }) => {
@@ -68,7 +69,7 @@ test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) 
   await page.keyboard.press('Enter');
   await (await chooser).setFiles({ name: 'fridge.jpg', mimeType: 'image/jpeg', buffer: await photo(page, 1200, 900) });
   await expect(ingredient(page, 'egg')).toBeVisible();
-  await tabTo(page, 'Generate Recipes');
+  await tabTo(page, 'Make recipes');
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('article').getByRole('heading', { level: 3 })).toHaveText([

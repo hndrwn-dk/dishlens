@@ -1,5 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
-import { addIngredients, makeRecipes, recipeCard } from './helpers';
+import { expect, Locator, Page, test } from '@playwright/test';
+import { addIngredients, kitchenCard, makeRecipes, recipeCard, saveKitchen } from './helpers';
 
 /** Width and height, from the start of a PNG. */
 const pngSize = (png: Buffer) => `${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`;
@@ -58,4 +58,73 @@ test('windows only fade when the device asks for less motion', async ({ page }) 
   const moving = await page.getByRole('dialog').evaluate((dialog) => getComputedStyle(dialog).transitionProperty);
   expect(moving).not.toContain('transform');
   expect(moving).toContain('opacity');
+});
+
+const EVERYTHING = {
+  people: 4,
+  avoid: ['peanuts', 'tree-nuts', 'milk', 'eggs', 'fish', 'shellfish', 'soy', 'wheat', 'sesame', 'halal'],
+  custom: ['celery', 'mustard', 'w'.repeat(40)],
+  goal: 'less-sugar',
+};
+
+test('the start screen goes from food to kitchen to recipes', async ({ page }) => {
+  await saveKitchen(page, { people: 4, avoid: ['peanuts'], custom: [], goal: 'none' });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Make recipes' })).toHaveCount(0);
+  await addIngredients(page, 'rice');
+  const top = async (locator: Locator) => (await locator.evaluate((element) => element.getBoundingClientRect().top + scrollY));
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  const order = [
+    page.getByLabel('Choose a photo'),
+    page.getByLabel('Or type your ingredients'),
+    page.getByRole('heading', { name: 'Your ingredients' }),
+    page.getByRole('heading', { name: 'My Kitchen' }),
+    page.getByRole('button', { name: 'Make recipes' }),
+  ];
+  const tops = [];
+  for (const part of order) tops.push(await top(part));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
+});
+
+test('foods to avoid are in view next to the button, wherever the page is', async ({ page }) => {
+  await saveKitchen(page, { people: 4, avoid: ['peanuts'], custom: [], goal: 'none' });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  for (const place of ['top', 'bottom']) {
+    await page.evaluate((to) => scrollTo(0, to === 'top' ? 0 : document.body.scrollHeight), place);
+    await expect(page.getByRole('button', { name: 'Make recipes' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('For 4 · Avoid: Peanuts')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('the closed kitchen card names every food in full', async ({ page }) => {
+  await saveKitchen(page, EVERYTHING);
+  await page.goto('/');
+  const list = kitchenCard(page).getByRole('list', { name: 'Foods you avoid' });
+  await expect(list.getByRole('listitem')).toHaveCount(EVERYTHING.avoid.length - 1 + EVERYTHING.custom.length);
+  await expect(kitchenCard(page).getByText('Cooking for 4 · Halal · Less sugar')).toBeVisible();
+  const cut = await list.getByRole('listitem').evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length);
+  expect(cut).toBe(0);
+});
+
+test('the bars never cover the control that has focus', async ({ page }) => {
+  await saveKitchen(page, EVERYTHING);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+  await page.goto('/');
+  await addIngredients(page, 'rice, carrot');
+  await kitchenCard(page).getByRole('button', { name: 'Edit' }).click();
+  const covered: string[] = [];
+  for (const key of [...Array(45).fill('Tab'), ...Array(45).fill('Shift+Tab')]) {
+    await page.keyboard.press(key);
+    const name = await page.evaluate(() => {
+      const element = document.activeElement!;
+      if (element === document.body || element.closest('.bar')) return null;
+      const { left, top, width, height } = (element.closest('label') ?? element).getBoundingClientRect();
+      const above = document.elementFromPoint(left + width / 2, top + height / 2)?.closest('.bar');
+      return above ? element.getAttribute('aria-label') || element.textContent || element.id : null;
+    });
+    if (name !== null) covered.push(name);
+  }
+  expect(covered).toEqual([]);
 });

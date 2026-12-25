@@ -6,16 +6,16 @@ interface PhotoButtonProps {
   camera?: boolean; // open the camera straight away
   disabled: boolean;
   onPick: (photo: File) => void;
-  className?: string;
+  className: string;
 }
 
-export default function PhotoButton({ label, icon, camera, disabled, onPick, className = '' }: PhotoButtonProps) {
+export default function PhotoButton({ label, icon, camera, disabled, onPick, className }: PhotoButtonProps) {
   return (
     <label
-      className={`flex-1 flex-col items-center justify-center h-32 px-2 text-center border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 has-disabled:opacity-50 has-disabled:cursor-not-allowed has-focus-visible:outline-2 has-focus-visible:outline-green-700 ${className || 'flex'}`}
+      className={`btn relative w-full has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-tomato ${className}`}
     >
       {icon}
-      <span className="font-medium text-gray-800">{label}</span>
+      {label}
       <input
         type="file"
         className="sr-only"

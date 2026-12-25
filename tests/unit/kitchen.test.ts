@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_KITCHEN, parseKitchen } from '@/lib/kitchen';
+import { AVOID_IDS, barSummary, DEFAULT_KITCHEN, parseKitchen } from '@/lib/kitchen';
 
 describe('parseKitchen', () => {
   test('falls back to defaults for anything that is not settings', () => {
@@ -32,5 +32,28 @@ describe('parseKitchen', () => {
   test('ignores an unknown goal', () => {
     expect(parseKitchen({ goal: 'keto' }).goal).toBe('none');
     expect(parseKitchen({ goal: 'less-sugar' }).goal).toBe('less-sugar');
+  });
+});
+
+describe('barSummary', () => {
+  const says = (changes: object) => barSummary(parseKitchen({ ...DEFAULT_KITCHEN, ...changes }));
+
+  test('names the household and the foods to avoid', () => {
+    expect(says({ people: 4, avoid: ['peanuts'] })).toBe('For 4 · Avoid: Peanuts');
+    expect(says({ avoid: ['milk'], custom: ['celery'] })).toBe('For 2 · Avoid: Milk, celery');
+  });
+
+  test('says so when nothing is set', () => {
+    expect(says({ people: 1 })).toBe('For 1 · No foods to avoid');
+  });
+
+  test('Halal and Vegetarian are ways of eating, not foods to avoid', () => {
+    expect(says({ avoid: ['halal'] })).toBe('For 2 · Halal');
+    expect(says({ avoid: ['halal', 'milk'], custom: ['celery'] })).toBe('For 2 · Halal · Avoid: Milk, celery');
+  });
+
+  test('counts the foods when naming them all would fill the screen', () => {
+    expect(says({ avoid: AVOID_IDS, custom: ['celery', 'mustard'] })).toBe('For 2 · Halal · Vegetarian · Avoid: 14 foods');
+    expect(says({ custom: ['w'.repeat(40)] })).toBe(`For 2 · Avoid: ${'w'.repeat(40)}`);
   });
 });
