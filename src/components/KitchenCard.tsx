@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { Check, Minus, Plus, X } from 'lucide-react';
+import DataNote, { AI_SERVICE } from '@/components/DataNote';
 import {
   addFoods,
   AVOID_IDS,
@@ -185,7 +186,10 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
             ))}
           </fieldset>
 
-          <p className="text-sm text-gray-700">Used to make your recipes. Saved only on this device.</p>
+          <div className="text-sm text-gray-700">
+            <p>Sent to {AI_SERVICE} to make your recipes. Saved only on this device.</p>
+            <DataNote />
+          </div>
         </div>
       )}
     </section>

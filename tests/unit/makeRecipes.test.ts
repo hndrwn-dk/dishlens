@@ -45,6 +45,16 @@ describe('makeRecipes', () => {
     expect(ask).toHaveBeenCalledTimes(2);
   });
 
+  test('checks amounts too, and sends nothing that was not checked', async () => {
+    const ask = vi.fn(async () => []);
+    const items = [
+      { name: 'butter', confidence: 1, qty_guess: '1 jar, peanut' },
+      { name: 'rice', confidence: 1, qty_guess: '1 cup', form: 'with peanut' },
+    ];
+    await makeRecipes(items, noPeanuts, ask).catch(() => {});
+    expect(ask).toHaveBeenCalledWith([{ name: 'rice', confidence: 1, qty_guess: '1 cup' }], noPeanuts, undefined);
+  });
+
   test('does not ask when every ingredient is avoided', async () => {
     const ask = vi.fn(async () => [rice]);
     const result = await makeRecipes([food('peanuts')], noPeanuts, ask);

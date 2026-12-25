@@ -9,14 +9,25 @@ People can set how many they cook for, foods to avoid, and a goal (less sugar or
 - "Wheat" also covers barley and rye. Halal means no pork or alcohol; the app cannot tell whether meat is certified.
 - The check cannot replace reading labels, and the app says so.
 
-Fridge photos are not read yet: every photo returns the same sample ingredients.
+## Fridge photos
+
+- The browser makes a photo smaller and removes its location before sending it. Photos are never stored or logged.
+- The AI service lists the food it sees. Unsure foods are marked "sure?" so people can check them.
+- `src/components/DataNote.tsx` tells people which company receives their photos and choices. Keep it true when changing the service.
+
+## Countries
+
+Google's [terms](https://ai.google.dev/gemini-api/terms) do not allow free Gemini in apps for people in the European Economic Area, the United Kingdom or Switzerland. While Gemini is the AI service, `src/middleware.ts` shows visitors there a short message and refuses their requests. It uses the country that Vercel adds to each request, so another host needs its own way to know the country. With a paid Gemini key, remove `src/middleware.ts`.
 
 ## Settings for developers
 
 | Variable | Needed | Meaning |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | yes | Key for the AI service |
-| `OPENAI_BASE_URL` | no | Another address for the AI service. Default: `https://api.openai.com/v1` |
+| `AI_API_KEY` | yes | Key for the AI service. Gemini keys are free in [Google AI Studio](https://aistudio.google.com/apikey) |
+| `AI_BASE_URL` | no | Address of the AI service. Default: Gemini, `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `AI_MODEL` | no | Model name. Default: `gemini-3.5-flash-lite` |
+
+Any service that accepts OpenAI-style chat requests, with pictures, works. To use DeepSeek, set `AI_API_KEY` to its key, `AI_BASE_URL` to `https://api.deepseek.com/v1` and `AI_MODEL` to `deepseek-flash`, then deploy again so the privacy text names the right company. On a paid service, limit requests per visitor first: the app has no limit of its own.
 
 ## Tests
 

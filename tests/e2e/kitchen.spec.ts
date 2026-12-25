@@ -4,7 +4,7 @@ import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard, saveKitche
 test('remembers choices after reopening, folded to one line', async ({ page }) => {
   await page.goto('/');
   const card = kitchenCard(page);
-  await expect(card.getByText('Used to make your recipes. Saved only on this device.')).toBeVisible();
+  await expect(card.getByText('Sent to Google\'s AI to make your recipes. Saved only on this device.')).toBeVisible();
   for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'One more person' }).click();
   await avoid(page, 'Peanuts');
   await card.getByText('More protein').click();
@@ -100,6 +100,26 @@ test('explains a failure and offers to try again', async ({ page }) => {
   await alert.getByRole('button', { name: 'Try again' }).click();
   await again;
   await expect(alert).toBeVisible();
+});
+
+const LIMIT = 'Lots of people are cooking right now. Try again in a minute, or tomorrow if it keeps happening.';
+
+test('says so when the free limit is reached, and keeps the ingredients', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'busyday');
+  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: LIMIT })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove busyday' })).toBeVisible();
+});
+
+test('says so when the free limit is reached during a swap', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'tofu');
+  await makeRecipes(page);
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Swap broccoli' }).click();
+  await page.getByLabel('Replace with:').fill('busyday');
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText(LIMIT);
 });
 
 test('says why when every recipe is hidden', async ({ page }) => {

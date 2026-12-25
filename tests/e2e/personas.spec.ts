@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard } from './helpers';
+import { addIngredients, avoid, choosePhoto, ingredient, kitchenCard, makeRecipes, photo, recipeCard } from './helpers';
 
 /** Presses Tab until the control has focus, as someone without a mouse would. */
 async function tabTo(page: Page, name: string, role: 'button' | 'radio' | 'textbox' = 'button') {
@@ -19,7 +19,8 @@ test('family cook: five people, one child cannot eat peanuts', async ({ page }) 
   await avoid(page, 'Peanuts');
   await card.getByRole('button', { name: 'Done' }).click();
 
-  await addIngredients(page, 'rice, chicken breast');
+  await choosePhoto(page, await photo(page, 1200, 900));
+  await expect(ingredient(page, 'peanuts')).toContainText('not used');
   await makeRecipes(page);
   await expect(page.getByRole('article')).toHaveCount(3);
   await expect(recipeCard(page, 'Peanut Noodles')).toHaveCount(0);
@@ -31,7 +32,10 @@ test('family cook: five people, one child cannot eat peanuts', async ({ page }) 
 
 test('keen cook: no setup, swaps an ingredient and cooks to the end', async ({ page }) => {
   await page.goto('/');
-  await addIngredients(page, 'tofu, broccoli');
+  await choosePhoto(page, await photo(page, 1200, 900));
+  await ingredient(page, 'tofu').getByRole('button', { name: 'sure? Confirm tofu' }).click();
+  await addIngredients(page, 'broccoli, rice');
+  await expect(ingredient(page, 'broccoli')).toBeVisible();
   await makeRecipes(page);
   await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Swap broccoli' }).click();
   await page.getByLabel('Replace with:').fill('green beans');
@@ -44,6 +48,8 @@ test('keen cook: no setup, swaps an ingredient and cooks to the end', async ({ p
 });
 
 test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) => {
+  // Playwright takes a moment to start watching for file pickers, so start before the key press.
+  page.on('filechooser', () => {});
   await page.goto('/');
   await tabTo(page, 'Add food to avoid');
   await page.keyboard.press('Enter');
@@ -53,9 +59,15 @@ test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('radio', { name: 'More protein' })).toBeChecked();
-  await tabTo(page, 'Or type ingredients manually:', 'textbox');
-  await page.keyboard.type('lentils, tofu');
+  const button = page.getByLabel('Choose a photo');
+  for (let i = 0; i < 80 && !(await button.evaluate((element) => element === document.activeElement)); i++) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(button).toBeFocused();
+  const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
+  await (await chooser).setFiles({ name: 'fridge.jpg', mimeType: 'image/jpeg', buffer: await photo(page, 1200, 900) });
+  await expect(ingredient(page, 'egg')).toBeVisible();
   await tabTo(page, 'Generate Recipes');
   await page.keyboard.press('Enter');
 

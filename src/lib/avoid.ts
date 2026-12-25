@@ -1,4 +1,4 @@
-import { Recipe } from '@/types';
+import { DetectedItem, Recipe } from '@/types';
 import { ADDED_SUGAR, AVOID_RULES, AvoidRule } from './avoidWords';
 import { AVOID_LABELS, Kitchen } from './kitchen';
 
@@ -34,6 +34,12 @@ function toWords(text: string): string[] {
   return (plain.match(/[\p{L}\p{N}]+|[^\p{L}\p{N}\s\-\u2010\u2011]+/gu) ?? []).map((part) =>
     /[\p{L}\p{N}]/u.test(part) ? part : PAUSE,
   );
+}
+
+/** The same food, ignoring capitals, accents, punctuation and plurals. */
+export function sameFood(a: string, b: string): boolean {
+  const [first, second] = [a, b].map((name) => toWords(name).filter((word) => word !== PAUSE));
+  return first.length === second.length && first.every((word, i) => sameWord(word, second[i]));
 }
 
 const joinTexts = (texts: string[]) => texts.flatMap((text) => [...toWords(text), END]);
@@ -76,6 +82,9 @@ export function findAvoided(texts: string[], kitchen: Kitchen): AvoidMatch[] {
   }
   return matches;
 }
+
+/** Checks everything we know about an ingredient, not only its name. */
+export const findAvoidedIn = ({ name, qty_guess }: DetectedItem, kitchen: Kitchen) => findAvoided([name, qty_guess ?? ''], kitchen);
 
 function recipeTexts(recipe: Recipe): string[] {
   return [
