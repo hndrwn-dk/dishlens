@@ -13,14 +13,14 @@ export async function avoid(page: Page, ...labels: string[]) {
 }
 
 export async function addIngredients(page: Page, text: string) {
-  await page.getByLabel('Or type ingredients manually:').fill(text);
+  await page.getByLabel('Or type your ingredients').fill(text);
   await page.getByRole('button', { name: 'Add ingredients', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Your ingredients' })).toBeVisible();
 }
 
 export async function makeRecipes(page: Page) {
-  await page.getByRole('button', { name: 'Generate Recipes' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Recipe Options' })).toBeVisible();
+  await page.getByRole('button', { name: 'Make recipes' }).click();
+  await expect(page.getByRole('heading', { name: 'Dinner ideas' })).toBeVisible();
 }
 
 export async function saveKitchen(page: Page, kitchen: object) {

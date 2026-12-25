@@ -1,8 +1,9 @@
 'use client';
 
-import { FormEvent, useEffect, useRef, useState } from 'react';
-import { X, ArrowRight } from 'lucide-react';
+import { FormEvent, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
+import Sheet from '@/components/Sheet';
 import { AvoidMatch } from '@/lib/avoid';
 import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
@@ -25,11 +26,6 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
   const [refused, setRefused] = useState<AvoidMatch[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
 
-  // A native modal keeps focus inside, closes on Escape and gives focus back afterwards.
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element?.open) element?.showModal();
-  }, []);
   const close = () => dialog.current?.close();
 
   const handleSwap = async () => {
@@ -61,19 +57,12 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
     }
   };
 
-  const field = 'w-full min-h-11 px-3 text-base bg-white border border-gray-400 rounded-lg';
-
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      aria-labelledby="swap-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-md bg-white text-gray-900 rounded-2xl p-6 backdrop:bg-black/50"
-    >
-      <div className="flex items-center justify-between mb-4">
-        <h3 id="swap-title" className="text-lg font-semibold">Swap Ingredient</h3>
-        <button onClick={close} aria-label="Close" className="w-11 h-11 flex items-center justify-center rounded-full text-gray-600 hover:bg-gray-100">
-          <X className="w-5 h-5" aria-hidden />
+    <Sheet dialog={dialog} onClose={onClose} labelledBy="swap-title">
+      <div className="mb-4 flex items-center justify-between">
+        <h3 id="swap-title" className="text-xl font-bold">Swap ingredient</h3>
+        <button onClick={close} aria-label="Close" className="btn btn-link px-0">
+          <X className="size-5" aria-hidden />
         </button>
       </div>
 
@@ -85,10 +74,10 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
         }}
       >
         <div>
-          <label htmlFor="swap-out" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="swap-out" className="mb-1 block font-medium">
             Select ingredient to swap:
           </label>
-          <select id="swap-out" value={selectedIngredient} onChange={(e) => setSelectedIngredient(e.target.value)} className={field}>
+          <select id="swap-out" value={selectedIngredient} onChange={(e) => setSelectedIngredient(e.target.value)} className="field w-full">
             {recipe.ingredients.map((entry, index) => (
               <option key={index} value={entry.item}>
                 {entry.item} {entry.amount && `(${entry.amount})`}
@@ -98,7 +87,7 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
         </div>
 
         <div>
-          <label htmlFor="swap-in" className="block text-sm font-medium text-gray-700 mb-2">
+          <label htmlFor="swap-in" className="mb-1 block font-medium">
             Replace with:
           </label>
           <input
@@ -106,31 +95,27 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
             type="text"
             value={swapWith}
             onChange={(e) => setSwapWith(e.target.value)}
-            placeholder="e.g., chicken, tofu, mushrooms..."
-            className={field}
+            placeholder="Chicken, tofu, mushrooms"
+            className="field w-full"
           />
         </div>
 
         {refused.length > 0 && (
-          <p role="alert" className="bg-red-50 text-red-800 rounded-lg p-3">
-            That would add something you avoid ({refused.map(({ label }) => label).join(', ')}). Try another ingredient.
-          </p>
+          <ErrorNote
+            message={`That would add something you avoid (${refused.map(({ label }) => label).join(', ')}). Try another ingredient.`}
+          />
         )}
         {failed && <ErrorNote message={failed} onRetry={handleSwap} />}
 
-        <div className="flex gap-3 pt-4">
-          <button type="button" onClick={close} className="flex-1 min-h-11 px-4 border border-gray-400 text-gray-700 rounded-lg hover:bg-gray-50">
+        <div className="flex gap-3 pt-2">
+          <button type="button" onClick={close} className="btn btn-soft min-h-13">
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={!selectedIngredient || !swapWith.trim() || isLoading}
-            className="flex-1 min-h-11 px-4 bg-green-700 text-white rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            {isLoading ? 'Swapping...' : 'Swap'} <ArrowRight className="w-4 h-4" aria-hidden />
+          <button type="submit" disabled={!selectedIngredient || !swapWith.trim() || isLoading} className="btn btn-main min-h-13 flex-1">
+            {isLoading ? 'Swapping...' : 'Swap'}
           </button>
         </div>
       </form>
-    </dialog>
+    </Sheet>
   );
 }

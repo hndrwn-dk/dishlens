@@ -94,3 +94,24 @@ export function addFoods(kitchen: Kitchen, typed: string): Kitchen {
   }
   return parseKitchen({ ...kitchen, avoid, custom });
 }
+
+const DIETS: AvoidId[] = ['halal', 'vegetarian'];
+
+/** Halal and Vegetarian are ways of eating, so they are not listed as foods to avoid. */
+export function splitAvoid({ avoid, custom }: Kitchen): { diets: string[]; foods: string[] } {
+  const labels = (ids: AvoidId[]) => ids.map((id) => AVOID_LABELS[id]);
+  return {
+    diets: labels(avoid.filter((id) => DIETS.includes(id))),
+    foods: [...labels(avoid.filter((id) => !DIETS.includes(id))), ...custom],
+  };
+}
+
+const MAX_BAR_NAMES = 60; // characters: more would push the page off a small screen
+
+/** One line to check before making recipes. Counts the foods when their names are too long together, and never cuts one. */
+export function barSummary(kitchen: Kitchen): string {
+  const { diets, foods } = splitAvoid(kitchen);
+  const names = foods.join(', ');
+  const avoid = names && `Avoid: ${names.length > MAX_BAR_NAMES ? `${foods.length} foods` : names}`;
+  return [`For ${kitchen.people}`, ...diets, avoid || (!diets.length && 'No foods to avoid')].filter(Boolean).join(' · ');
+}

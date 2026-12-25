@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Clock, Star, ChefHat, Flame, Users } from 'lucide-react';
 import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
 import LabelNote from './LabelNote';
@@ -15,128 +14,60 @@ interface RecipeCardProps {
 }
 
 export default function RecipeCard({ recipe, kitchen, onSwap, onCookNow }: RecipeCardProps) {
-  const [swapping, setSwapping] = useState<string | null>(null);
+  const [swapping, setSwapping] = useState<{ item: string; id: number } | null>(null);
 
-  // Add null checks to prevent errors
-  if (!recipe) {
-    return <div>Loading...</div>;
-  }
-
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
-      case 'easy': return 'bg-green-100 text-green-800';
-      case 'medium': return 'bg-yellow-100 text-yellow-800';
-      case 'hard': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getScoreColor = (score: number) => {
-    if (score >= 8) return 'text-green-600';
-    if (score >= 6) return 'text-yellow-600';
-    return 'text-red-600';
-  };
+  const facts = [
+    `${recipe.total_time_min} min`,
+    recipe.difficulty[0].toUpperCase() + recipe.difficulty.slice(1),
+    `${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}`,
+    recipe.calories_est && `${recipe.calories_est} cal`,
+    recipe.protein_g_est && `${recipe.protein_g_est} g protein`,
+  ]
+    .filter((fact) => typeof fact === 'string')
+    .map((fact) => fact.replaceAll(' ', '\u00a0')); // keeps "35 g protein" on one line
 
   return (
     <>
-      <article className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow">
-        {/* Recipe Image Placeholder */}
-        <div className="h-48 bg-gradient-to-br from-green-100 to-blue-100 flex items-center justify-center">
-          <ChefHat className="w-16 h-16 text-green-400" />
+      <article className="panel flex flex-col gap-3">
+        <div>
+          <h3 className="text-xl leading-tight font-bold wrap-anywhere">{recipe.title}</h3>
+          <p className="mt-1 text-quiet">{facts.join(' · ')}</p>
         </div>
 
-        <div className="p-6">
-          {/* Header */}
-          <div className="flex items-start justify-between mb-3">
-            <h3 className="font-semibold text-lg text-gray-900 line-clamp-2">
-              {recipe.title}
-            </h3>
-            <div className="flex items-center gap-1 text-sm text-gray-500 ml-2">
-              <Clock className="w-4 h-4" />
-              <span>{recipe.total_time_min}m</span>
-            </div>
-          </div>
-
-          {/* Score and Difficulty */}
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <div className="flex items-center gap-1">
-              <Star className="w-4 h-4 text-yellow-500" />
-              <span className={`font-semibold ${getScoreColor(recipe.score?.total || 0)}`}>
-                {recipe.score?.total || 0}
+        <ul aria-label="Ingredients in this recipe">
+          {recipe.ingredients.map(({ item, amount }, index) => (
+            <li key={index} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 wrap-anywhere">
+                {item} {amount && <span className="text-quiet">{amount}</span>}
               </span>
-            </div>
-            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getDifficultyColor(recipe.difficulty)}`}>
-              {recipe.difficulty}
-            </span>
-            {recipe.calories_est && (
-              <div className="flex items-center gap-1 text-xs text-gray-600">
-                <Flame className="w-3 h-3" aria-hidden />
-                <span>{recipe.calories_est} cal</span>
-              </div>
-            )}
-            {recipe.protein_g_est && <span className="text-xs text-gray-600">{recipe.protein_g_est} g protein</span>}
-            <div className="flex items-center gap-1 text-xs text-gray-600">
-              <Users className="w-3 h-3" aria-hidden />
-              <span>
-                {recipe.servings} {recipe.servings === 1 ? 'serving' : 'servings'}
-              </span>
-            </div>
-          </div>
+              <button
+                onClick={() => setSwapping({ item, id: Date.now() })}
+                aria-label={`Swap ${item}`}
+                className="btn btn-link -mr-2 shrink-0 px-2"
+              >
+                Swap
+              </button>
+            </li>
+          ))}
+        </ul>
 
-          {/* Ingredients Preview */}
-          <div className="mb-4">
-            <h4 className="text-sm font-medium text-gray-700 mb-2">Ingredients:</h4>
-            <ul className="text-sm text-gray-600">
-              {recipe.ingredients?.slice(0, 4).map((ingredient, index) => (
-                <li key={index} className="flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <span>•</span>
-                    <span>{ingredient.item}</span>
-                  </span>
-                  <button
-                    onClick={() => setSwapping(ingredient.item)}
-                    aria-label={`Swap ${ingredient.item}`}
-                    className="min-w-11 min-h-11 px-2 text-green-800 hover:bg-green-50 rounded-lg text-sm"
-                  >
-                    swap
-                  </button>
-                </li>
-              )) || []}
-              {(recipe.ingredients?.length || 0) > 4 && (
-                <li className="text-gray-400 text-xs">
-                  +{(recipe.ingredients?.length || 0) - 4} more...
-                </li>
-              )}
-            </ul>
-          </div>
+        {recipe.pantry_used.length > 0 && (
+          <p className="text-sm wrap-anywhere text-quiet">From your pantry: {recipe.pantry_used.join(', ')}</p>
+        )}
 
-          {/* Pantry Items */}
-          {(recipe.pantry_used?.length || 0) > 0 && (
-            <div className="mb-4">
-              <p className="text-xs text-gray-500">
-                Pantry: {recipe.pantry_used?.join(', ') || ''}
-              </p>
-            </div>
-          )}
-
-          <div className="mb-4 empty:hidden">
-            <LabelNote kitchen={kitchen} />
-          </div>
-
-          {/* Action Button */}
-          <button
-            onClick={onCookNow}
-            className="w-full bg-green-700 text-white py-3 px-4 rounded-xl font-semibold hover:bg-green-800 transition-colors"
-          >
-            Cook Now
+        <div className="mt-auto space-y-3">
+          <LabelNote kitchen={kitchen} />
+          <button onClick={onCookNow} className="btn btn-main min-h-13 w-full text-lg">
+            Cook this
           </button>
         </div>
       </article>
 
       {swapping && (
         <SwapModal
+          key={swapping.id} // a new window each time, so one can open while the last is closing
           recipe={recipe}
-          ingredient={swapping}
+          ingredient={swapping.item}
           kitchen={kitchen}
           onSwap={onSwap}
           onClose={() => setSwapping(null)}

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard, saveKitchen, STORAGE_KEY } from './helpers';
 
-test('remembers choices after reopening, folded to one line', async ({ page }) => {
+test('remembers choices after reopening, folded away', async ({ page }) => {
   await page.goto('/');
   const card = kitchenCard(page);
   await expect(card.getByText('Sent to Google\'s AI to make your recipes. Saved only on this device.')).toBeVisible();
@@ -9,7 +9,8 @@ test('remembers choices after reopening, folded to one line', async ({ page }) =
   await avoid(page, 'Peanuts');
   await card.getByText('More protein').click();
   await page.reload();
-  await expect(card.getByText('5 people · Avoid: Peanuts · More protein')).toBeVisible();
+  await expect(card.getByText('Cooking for 5 · More protein')).toBeVisible();
+  await expect(card.getByRole('list', { name: 'Foods you avoid' })).toHaveText('Peanuts');
   await expect(card.getByRole('radio', { name: 'More protein' })).toBeHidden();
   await card.getByRole('button', { name: 'Edit' }).click();
   await expect(card.getByRole('radio', { name: 'More protein' })).toBeChecked();
@@ -35,7 +36,7 @@ test('still works when the browser refuses to save', async ({ page }) => {
   });
   await page.goto('/');
   await avoid(page, 'Peanuts');
-  await expect(kitchenCard(page).getByText('Could not save on this device.')).toBeVisible();
+  await expect(kitchenCard(page).getByRole('alert')).toHaveText('Could not save on this device.');
   await expect(kitchenCard(page).getByRole('button', { name: 'Remove Peanuts' })).toBeVisible();
 });
 
@@ -86,14 +87,14 @@ test('crosses out ingredients on the avoid list', async ({ page }) => {
   await expect(chip.getByRole('deletion')).toHaveText('peanuts');
   await expect(chip).toContainText('not used');
   await page.getByRole('button', { name: 'Remove rice' }).click();
-  await expect(page.getByRole('button', { name: 'Generate Recipes' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Make recipes' })).toBeDisabled();
   await expect(page.getByText('Everything here is on your avoid list. Add another ingredient.')).toBeVisible();
 });
 
 test('explains a failure and offers to try again', async ({ page }) => {
   await page.goto('/');
   await addIngredients(page, 'outage');
-  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await page.getByRole('button', { name: 'Make recipes' }).click();
   const alert = page.getByRole('alert').filter({ hasText: 'recipes' });
   await expect(alert).toContainText("We couldn't make recipes just now.");
   const again = page.waitForRequest('**/api/recipes');
@@ -107,7 +108,7 @@ const LIMIT = 'Lots of people are cooking right now. Try again in a minute, or t
 test('says so when the free limit is reached, and keeps the ingredients', async ({ page }) => {
   await page.goto('/');
   await addIngredients(page, 'busyday');
-  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await page.getByRole('button', { name: 'Make recipes' }).click();
   await expect(page.getByRole('alert').filter({ hasText: LIMIT })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove busyday' })).toBeVisible();
 });
@@ -126,7 +127,7 @@ test('says why when every recipe is hidden', async ({ page }) => {
   await page.goto('/');
   await avoid(page, 'Peanuts');
   await addIngredients(page, 'onlypeanut');
-  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await page.getByRole('button', { name: 'Make recipes' }).click();
   await expect(page.getByText('Every recipe contained something you avoid (Peanuts). Try adding other ingredients.')).toBeVisible();
   await expect(page.getByRole('article')).toHaveCount(0);
 });
@@ -145,12 +146,13 @@ test('stops showing a recipe being cooked when another tab adds a food it contai
   await page.goto('/');
   await addIngredients(page, 'rice');
   await makeRecipes(page);
-  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook Now' }).click();
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeVisible();
+  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook this' }).click();
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
   const other = await context.newPage();
   await other.goto('/');
   await avoid(other, 'Peanuts');
-  await expect(page.getByRole('heading', { name: 'Current Step' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: /^Step \d/ })).toHaveCount(0);
   const notice = page.getByRole('alert').filter({ hasText: 'Peanut Noodles contains something you avoid (Peanuts).' });
   await expect(notice).toBeInViewport();
   await notice.getByRole('button', { name: 'OK' }).click();

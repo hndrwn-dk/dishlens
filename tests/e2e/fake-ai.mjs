@@ -20,6 +20,8 @@ const DISHES = [
   dish('Tofu Stir-fry', 24, 'tofu', 'broccoli'),
 ];
 
+const FEAST = dish('Sunday Feast', 40, 'beef', 'potato', 'carrot', 'onion', 'garlic', 'walnuts in a very long and careful description');
+
 function answer(system, user) {
   if (system.includes('noisy grocery terms')) {
     const names = user.match(/^Raw: (.*)$/m)[1].split(',').map((name) => name.trim()).filter(Boolean);
@@ -36,7 +38,7 @@ function answer(system, user) {
     };
   }
   const servings = Number(user.match(/Servings: exactly (\d+)/)[1]);
-  const dishes = user.includes('onlypeanut') ? [PEANUT] : DISHES;
+  const dishes = user.includes('onlypeanut') ? [PEANUT] : user.includes('feast') ? [FEAST] : DISHES;
   return { recipes: dishes.map((entry) => ({ ...entry, servings })) };
 }
 

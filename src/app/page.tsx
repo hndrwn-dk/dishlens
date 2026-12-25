@@ -1,7 +1,7 @@
 'use client';
 
-import { FormEvent, useRef, useState } from 'react';
-import { Camera, ChefHat, ImageUp } from 'lucide-react';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { Camera, CircleAlert, ImageUp } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
 import CookMode from '@/components/CookMode';
@@ -10,8 +10,10 @@ import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
 import PhotoButton from '@/components/PhotoButton';
+import TopBar from '@/components/TopBar';
 import { AvoidMatch, checkRecipe, findAvoidedIn } from '@/lib/avoid';
 import { mergeFoods } from '@/lib/foods';
+import { barSummary } from '@/lib/kitchen';
 import type { MakeResult } from '@/lib/makeRecipes';
 import { shrinkPhoto } from '@/lib/shrinkPhoto';
 import { useKitchen } from '@/lib/useKitchen';
@@ -48,6 +50,18 @@ async function post<T>(url: string, init: RequestInit): Promise<T> {
   return response.json();
 }
 
+/** Kept outside the page's code so that React runs it only when the note appears. */
+const showNote = (note: HTMLElement | null) => note?.scrollIntoView({ block: 'nearest' });
+
+function Waiting({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-center justify-center gap-3 text-quiet">
+      <span className="size-5 animate-spin rounded-full border-2 border-blush border-t-tomato motion-reduce:animate-pulse" aria-hidden />
+      {children}
+    </p>
+  );
+}
+
 export default function Home() {
   const { kitchen, setKitchen, ready, saved } = useKitchen();
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
@@ -58,6 +72,15 @@ export default function Home() {
   const [cookMode, setCookMode] = useState<Recipe | null>(null);
   const [textInput, setTextInput] = useState('');
   const photo = useRef<File | null>(null);
+  const [arrivals, setArrivals] = useState(0); // counts the times the page should move to the recipes
+  const arrival = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!arrivals) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    arrival.current?.focus({ preventScroll: true }); // screen readers start reading here
+    arrival.current?.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  }, [arrivals]);
 
   const blocked = !ready || busy !== null;
 
@@ -90,6 +113,7 @@ export default function Home() {
           body: JSON.stringify({ items: detectedItems, kitchen }),
         }),
       );
+      setArrivals((count) => count + 1);
     },
   };
 
@@ -126,8 +150,17 @@ export default function Home() {
 
   // Another tab can add a food to avoid while this one is cooking.
   const cookingAvoided = cookMode ? checkRecipe(cookMode, kitchen) : [];
-  if (cookMode && !cookingAvoided.length) {
-    return <CookMode recipe={cookMode} kitchen={kitchen} onBack={() => setCookMode(null)} />;
+  const stopped = cookingAvoided.length > 0;
+  useEffect(() => {
+    if (stopped) window.scrollTo(0, 0); // the reason is at the top
+  }, [stopped]);
+
+  if (cookMode && !stopped) {
+    const leave = () => {
+      setCookMode(null);
+      setArrivals((count) => count + 1);
+    };
+    return <CookMode recipe={cookMode} kitchen={kitchen} onBack={leave} />;
   }
 
   // Settings can change after recipes were made, so check again on every render.
@@ -138,72 +171,56 @@ export default function Home() {
   const allAvoided = detectedItems.every((item) => findAvoidedIn(item, kitchen).length > 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
-      <div className="container mx-auto px-4 py-8">
-        {cookMode && (
-          <div role="alert" className="max-w-2xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-3 bg-red-50 border border-red-200 text-red-800 rounded-xl p-4">
-            <p>
-              {cookMode.title} contains something you avoid ({labels(cookingAvoided)}).
-            </p>
-            <button onClick={() => setCookMode(null)} className="min-w-11 min-h-11 px-4 bg-white border border-red-300 rounded-lg font-medium hover:bg-red-100">
-              OK
-            </button>
-          </div>
-        )}
+    <>
+      <TopBar />
+      <main className="shell pb-10">
+        <div className="mx-auto max-w-2xl space-y-4">
+          {cookMode && (
+            <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-alert p-3 text-alert-ink">
+              <CircleAlert className="size-5 shrink-0" aria-hidden />
+              <p className="min-w-40 flex-1 wrap-anywhere">
+                {cookMode.title} contains something you avoid ({labels(cookingAvoided)}).
+              </p>
+              <button onClick={() => setCookMode(null)} className="btn border border-alert-ink bg-white">
+                OK
+              </button>
+            </div>
+          )}
 
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-900 mb-2 flex items-center justify-center gap-2">
-            <ChefHat className="w-10 h-10 text-green-600" aria-hidden />
-            FridgeGenie
-          </h1>
-          <p className="text-gray-600">Turn your fridge into dinner in 20 seconds</p>
-        </div>
+          <h1 className="title px-1 pt-3">What&apos;s in your fridge?</h1>
 
-        <div className="max-w-2xl mx-auto mb-8 min-h-28">
-          {ready && <KitchenCard kitchen={kitchen} onChange={setKitchen} saved={saved} />}
-        </div>
-
-        {/* Upload Section */}
-        <div className="max-w-2xl mx-auto mb-8">
-          <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-8">
-            <h2 className="text-xl font-semibold mb-4">What&apos;s in your fridge?</h2>
-
-            {/* Image Upload */}
-            <div className="mb-6">
-              <div className="flex gap-3">
-                {/* Android's photo picker has no camera, so touch devices get a button of their own for it. */}
-                <PhotoButton
-                  camera
-                  label="Take a photo"
-                  icon={<Camera className="w-8 h-8 text-green-700 mb-2" aria-hidden />}
-                  disabled={blocked}
-                  onPick={pickPhoto}
-                  className="hidden pointer-coarse:flex"
-                />
-                <PhotoButton
-                  label="Choose a photo"
-                  icon={<ImageUp className="w-8 h-8 text-green-700 mb-2" aria-hidden />}
-                  disabled={blocked}
-                  onPick={pickPhoto}
-                />
-              </div>
-              <div className="mt-2 text-sm text-gray-700">
+          <section aria-label="Photo or text" className="panel space-y-4">
+            <div>
+              {/* Android's photo picker has no camera, so touch devices get a button of their own for it. */}
+              <PhotoButton
+                camera
+                label="Take a photo"
+                icon={<Camera className="size-7" aria-hidden />}
+                disabled={blocked}
+                onPick={pickPhoto}
+                className="btn-main min-h-24 text-xl not-pointer-coarse:hidden"
+              />
+              <PhotoButton
+                label="Choose a photo"
+                icon={<ImageUp className="size-6" aria-hidden />}
+                disabled={blocked}
+                onPick={pickPhoto}
+                className="choose-photo"
+              />
+              <div className="mt-2 text-sm text-quiet">
                 <p>Your photo goes to {AI_SERVICE} to find food. {"Keep faces and papers out. We don't keep it."}</p>
                 <DataNote />
               </div>
             </div>
 
-            {/* Text Input */}
             <form
-              className="mb-4"
               onSubmit={(event: FormEvent) => {
                 event.preventDefault();
                 run('text');
               }}
             >
-              <label htmlFor="ingredients" className="block text-sm font-medium text-gray-700 mb-2">
-                Or type ingredients manually:
+              <label htmlFor="ingredients" className="mb-1 block font-medium">
+                Or type your ingredients
               </label>
               <div className="flex gap-2">
                 <input
@@ -211,79 +228,80 @@ export default function Home() {
                   type="text"
                   value={textInput}
                   onChange={(e) => setTextInput(e.target.value)}
-                  placeholder="e.g., chicken breast, broccoli, carrots, onion..."
-                  className="flex-1 min-w-0 min-h-11 px-3 text-base border border-gray-400 rounded-lg"
+                  placeholder="Eggs, rice, carrots"
+                  className="field flex-1"
                   disabled={blocked}
                 />
-                <button
-                  aria-label="Add ingredients"
-                  disabled={blocked || !textInput.trim()}
-                  className="min-h-11 px-4 bg-green-700 text-white rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                <button aria-label="Add ingredients" disabled={blocked || !textInput.trim()} className="btn btn-soft">
                   Add
                 </button>
               </div>
             </form>
 
-            <div role="status">
-              {busy && (
-                <div className="text-center text-gray-600">
-                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-green-600 mx-auto" aria-hidden />
-                  <p className="mt-2">{BUSY[busy]}</p>
-                </div>
-              )}
+            <div role="status" className="empty:hidden">
+              {busy && busy !== 'recipes' && <Waiting>{BUSY[busy]}</Waiting>}
             </div>
-            {failed && failed.action !== 'recipes' && <ErrorNote message={failed.message} onRetry={failed.canRetry ? () => run(failed.action) : undefined} />}
-          </div>
-        </div>
+            {failed && failed.action !== 'recipes' && (
+              <ErrorNote message={failed.message} onRetry={failed.canRetry ? () => run(failed.action) : undefined} />
+            )}
+          </section>
 
-        {/* Ingredients */}
-        {detectedItems.length > 0 && (
-          <div className="max-w-4xl mx-auto mb-8">
-            <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 space-y-4">
+          {detectedItems.length > 0 && (
+            <section aria-labelledby="ingredients-title" className="panel space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Your ingredients</h2>
-                <button
-                  onClick={clearAll}
-                  disabled={busy !== null}
-                  className="min-w-11 min-h-11 px-3 text-green-800 font-medium rounded-lg hover:bg-green-50 disabled:opacity-50"
-                >
+                <h2 id="ingredients-title" className="text-xl font-bold">Your ingredients</h2>
+                <button onClick={clearAll} disabled={busy !== null} className="btn btn-link -mr-2">
                   Clear all
                 </button>
               </div>
               <IngredientChips items={detectedItems} kitchen={kitchen} onUpdate={setDetectedItems} />
-              {fromPhoto && <p className="text-sm text-gray-700">Check the list. Photos can miss things.</p>}
+              {fromPhoto && <p className="text-sm text-quiet">Check the list. Photos can miss things.</p>}
               {allAvoided && <p>Everything here is on your avoid list. Add another ingredient.</p>}
-              <button
-                onClick={() => run('recipes')}
-                disabled={blocked || allAvoided}
-                className="w-full min-h-11 bg-green-700 text-white py-3 px-6 rounded-xl font-semibold hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {busy === 'recipes' ? 'Generating Recipes...' : 'Generate Recipes'}
-              </button>
-              {failed?.action === 'recipes' && <ErrorNote message={failed.message} onRetry={() => run('recipes')} />}
-            </div>
-          </div>
-        )}
+            </section>
+          )}
 
-        {/* Recipe Cards */}
+          <div className="min-h-28">{ready && <KitchenCard kitchen={kitchen} onChange={setKitchen} saved={saved} />}</div>
+
+          {/* Above the bar and not in it: there it would hide most of a small screen. */}
+          {failed?.action === 'recipes' && (
+            <div ref={showNote}>
+              <ErrorNote message={failed.message} onRetry={() => run('recipes')} />
+            </div>
+          )}
+
+          {/* Stays at the bottom of the screen until the page is scrolled past it. */}
+          {detectedItems.length > 0 && (
+            <div className="bar sticky bottom-0 -mx-4 space-y-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <p className="text-center text-sm font-medium wrap-anywhere">{barSummary(kitchen)}</p>
+              <button onClick={() => run('recipes')} disabled={blocked || allAvoided} className="btn btn-main min-h-14 w-full text-lg">
+                Make recipes
+              </button>
+              <div role="status" className="empty:hidden">
+                {busy === 'recipes' && <Waiting>{BUSY.recipes}</Waiting>}
+              </div>
+            </div>
+          )}
+        </div>
+
         {made && (
-          <div className="max-w-6xl mx-auto" aria-live="polite">
-            {visible.length > 0 && <h2 className="text-2xl font-semibold text-center mb-6">Your Recipe Options</h2>}
+          <section aria-label="Recipes" className="pt-8">
             {visible.length === 0 ? (
-              <p className="text-center">
+              <p ref={arrival} tabIndex={-1} className="mx-auto max-w-2xl text-lg wrap-anywhere">
                 Every recipe contained something you avoid ({labels(hiddenHere.length ? hiddenHere : made.hidden)}). Try adding
                 other ingredients.
               </p>
             ) : (
-              hiddenCount > 0 && (
-                <p className="text-center mb-6">
-                  {hiddenCount} {hiddenCount === 1 ? 'recipe' : 'recipes'} hidden: {hiddenCount === 1 ? 'it contains' : 'they contain'}{' '}
-                  something you avoid ({labels(hiddenHere)}).
+              <>
+                <h2 ref={arrival} tabIndex={-1} className="title mb-4 px-1">
+                  Dinner ideas
+                </h2>
+                <p role="status" className="mb-4 px-1 wrap-anywhere empty:hidden">
+                  {hiddenCount > 0 &&
+                    `${hiddenCount} ${hiddenCount === 1 ? 'recipe hidden: it contains' : 'recipes hidden: they contain'} something you avoid (${labels(hiddenHere)}).`}
                 </p>
-              )
+              </>
             )}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {visible.map((recipe) => (
                 <RecipeCard
                   key={recipes.indexOf(recipe)}
@@ -294,9 +312,9 @@ export default function Home() {
                 />
               ))}
             </div>
-          </div>
+          </section>
         )}
-      </div>
-    </div>
+      </main>
+    </>
   );
 }

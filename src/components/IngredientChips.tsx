@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { X, Edit3 } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
 import { findAvoidedIn } from '@/lib/avoid';
 import { isUnsure, mergeFoods } from '@/lib/foods';
 import { Kitchen } from '@/lib/kitchen';
@@ -50,7 +50,7 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
           return (
             <li
               key={index}
-              className={`max-w-full flex items-center pl-4 rounded-full ${avoided ? 'bg-gray-200 text-gray-700' : isUnsure(item) ? 'bg-amber-100 text-amber-950' : 'bg-green-100 text-green-900'}`}
+              className={`chip ${avoided ? 'bg-sand text-sand-ink' : isUnsure(item) ? 'border border-dashed border-edge bg-white' : 'bg-leaf text-leaf-ink'}`}
             >
               {editingItem === index ? (
                 <input
@@ -60,19 +60,19 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
                   onChange={(e) => setEditValue(e.target.value)}
                   onBlur={handleSave}
                   onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-                  className="bg-transparent min-h-11 w-40 text-base mr-4"
+                  className="mr-4 min-h-11 w-40 bg-transparent text-base text-ink"
                   autoFocus
                 />
               ) : (
                 <>
-                  <span className="font-medium wrap-anywhere min-w-0">{avoided ? <del>{item.name}</del> : item.name}</span>
+                  <span className="min-w-0 wrap-anywhere">{avoided ? <del>{item.name}</del> : item.name}</span>
                   {avoided && <span className="ml-2 text-sm">not used</span>}
                   {item.qty_guess && !avoided && <span className="ml-2 text-sm">({item.qty_guess})</span>}
                   {isUnsure(item) && !avoided && (
                     <button
                       onClick={() => confirm(index)}
                       aria-label={`sure? Confirm ${item.name}`}
-                      className="ml-2 min-w-11 min-h-11 px-1 shrink-0 text-sm font-medium underline underline-offset-4 rounded-full hover:bg-black/5"
+                      className="btn ml-1 shrink-0 rounded-full px-1 text-sm underline underline-offset-4 hover:bg-black/5"
                     >
                       sure?
                     </button>
@@ -80,16 +80,16 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
                   <button
                     onClick={() => handleEdit(index)}
                     aria-label={`Edit ${item.name}`}
-                    className="w-11 h-11 flex shrink-0 items-center justify-center rounded-full hover:bg-black/5"
+                    className="btn shrink-0 rounded-full px-0 hover:bg-black/5"
                   >
-                    <Edit3 className="w-4 h-4" aria-hidden />
+                    <Pencil className="size-4" aria-hidden />
                   </button>
                   <button
                     onClick={() => onUpdate(items.filter((_, i) => i !== index))}
                     aria-label={`Remove ${item.name}`}
-                    className="w-11 h-11 flex shrink-0 items-center justify-center rounded-full hover:bg-black/5"
+                    className="btn shrink-0 rounded-full px-0 hover:bg-black/5"
                   >
-                    <X className="w-4 h-4" aria-hidden />
+                    <X className="size-4" aria-hidden />
                   </button>
                 </>
               )}
@@ -104,13 +104,13 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
           aria-label="Add one more ingredient"
           value={newValue}
           onChange={(e) => setNewValue(e.target.value)}
-          placeholder="Add ingredient..."
-          className="flex-1 min-w-0 min-h-11 px-3 text-base border border-gray-400 rounded-lg"
+          placeholder="Add one more"
+          className="field flex-1"
         />
         <button
           disabled={!newValue.trim()}
           aria-label="Add one more"
-          className="min-h-11 px-4 bg-green-700 text-white rounded-lg hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn btn-soft"
         >
           Add
         </button>
