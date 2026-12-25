@@ -4,7 +4,7 @@ import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard, saveKitche
 test('remembers choices after reopening, folded to one line', async ({ page }) => {
   await page.goto('/');
   const card = kitchenCard(page);
-  await expect(card.getByText('Used to make your recipes. Saved only on this device.')).toBeVisible();
+  await expect(card.getByText('Sent to Google\'s AI to make your recipes. Saved only on this device.')).toBeVisible();
   for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'One more person' }).click();
   await avoid(page, 'Peanuts');
   await card.getByText('More protein').click();

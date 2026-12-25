@@ -9,7 +9,11 @@ People can set how many they cook for, foods to avoid, and a goal (less sugar or
 - "Wheat" also covers barley and rye. Halal means no pork or alcohol; the app cannot tell whether meat is certified.
 - The check cannot replace reading labels, and the app says so.
 
-Fridge photos are not read yet: every photo returns the same sample ingredients.
+## Fridge photos
+
+- The browser makes a photo smaller and removes its location before sending it. Photos are never stored or logged.
+- The AI service lists the food it sees. Unsure foods are marked "sure?" so people can check them.
+- `src/components/DataNote.tsx` tells people which company receives their photos and choices. Keep it true when changing the service.
 
 ## Settings for developers
 

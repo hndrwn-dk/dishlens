@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addIngredients, avoid, choosePhoto, ingredient, makeRecipes, photo } from './helpers';
+import { addIngredients, avoid, choosePhoto, ingredient, kitchenCard, makeRecipes, photo } from './helpers';
 
 const items = '[aria-label="Ingredients"] > li';
 
@@ -101,4 +101,24 @@ test('takes one photo at a time', async ({ page }) => {
   release();
   await expect(page.locator(items)).toHaveCount(4);
   await expect(page.getByLabel('Take or choose a photo')).toBeEnabled();
+});
+
+test('says where photos and choices go, from both places', async ({ page }) => {
+  await expect(
+    page.getByText("Your photo goes to Google's AI to find food. Keep faces and papers out. We don't keep it."),
+  ).toBeVisible();
+  const all = page.getByRole('button', { name: 'How your data is used' });
+  await expect(all).toHaveCount(2);
+  for (const button of [kitchenCard(page).getByRole('button', { name: 'How your data is used' }), all.last()]) {
+    await button.click();
+    const dialog = page.getByRole('dialog', { name: 'How your data is used' });
+    await expect(dialog).toContainText(
+      'Photos, ingredients and My Kitchen choices are sent to Google to find food and make recipes. ' +
+        'Google may keep them, use them to improve its products, and have people review them.',
+    );
+    await expect(dialog).toContainText("We don't send your name and don't keep any of it. Don't include anything private.");
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(button).toBeFocused();
+  }
 });

@@ -5,6 +5,7 @@ import { Camera, ChefHat } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
 import CookMode from '@/components/CookMode';
+import DataNote, { AI_SERVICE } from '@/components/DataNote';
 import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
@@ -179,6 +180,10 @@ export default function Home() {
                   disabled={blocked}
                 />
               </label>
+              <div className="mt-2 text-sm text-gray-700">
+                <p>Your photo goes to {AI_SERVICE} to find food. {"Keep faces and papers out. We don't keep it."}</p>
+                <DataNote />
+              </div>
             </div>
 
             {/* Text Input */}
