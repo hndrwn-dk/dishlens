@@ -11,7 +11,7 @@ import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
 import PhotoButton from '@/components/PhotoButton';
 import TopBar from '@/components/TopBar';
-import { AvoidMatch, checkRecipe, findAvoidedIn } from '@/lib/avoid';
+import { checkRecipe, describeMatches, findAvoidedIn } from '@/lib/avoid';
 import { mergeFoods } from '@/lib/foods';
 import { barSummary } from '@/lib/kitchen';
 import type { MakeResult } from '@/lib/makeRecipes';
@@ -41,7 +41,6 @@ class Explained extends Error {
   }
 }
 
-const labels = (matches: AvoidMatch[]) => [...new Set(matches.map(({ label }) => label))].join(', ');
 
 async function post<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, { method: 'POST', ...init });
@@ -179,7 +178,7 @@ export default function Home() {
             <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-alert p-3 text-alert-ink">
               <CircleAlert className="size-5 shrink-0" aria-hidden />
               <p className="min-w-40 flex-1 wrap-anywhere">
-                {cookMode.title} contains something you avoid ({labels(cookingAvoided)}).
+                {cookMode.title} contains {describeMatches(cookingAvoided)}.
               </p>
               <button onClick={() => setCookMode(null)} className="btn border border-alert-ink bg-white">
                 OK
@@ -256,7 +255,7 @@ export default function Home() {
               </div>
               <IngredientChips items={detectedItems} kitchen={kitchen} onUpdate={setDetectedItems} />
               {fromPhoto && <p className="text-sm text-quiet">Check the list. Photos can miss things.</p>}
-              {allAvoided && <p>Everything here is on your avoid list. Add another ingredient.</p>}
+              {allAvoided && <p>Nothing here fits My Kitchen. Add another ingredient.</p>}
             </section>
           )}
 
@@ -287,7 +286,7 @@ export default function Home() {
           <section aria-label="Recipes" className="pt-8">
             {visible.length === 0 ? (
               <p ref={arrival} tabIndex={-1} className="mx-auto max-w-2xl text-lg wrap-anywhere">
-                Every recipe contained something you avoid ({labels(hiddenHere.length ? hiddenHere : made.hidden)}). Try adding
+                Every recipe contained {describeMatches(hiddenHere.length ? hiddenHere : made.hidden)}. Try adding
                 other ingredients.
               </p>
             ) : (
@@ -297,7 +296,7 @@ export default function Home() {
                 </h2>
                 <p role="status" className="mb-4 px-1 wrap-anywhere empty:hidden">
                   {hiddenCount > 0 &&
-                    `${hiddenCount} ${hiddenCount === 1 ? 'recipe hidden: it contains' : 'recipes hidden: they contain'} something you avoid (${labels(hiddenHere)}).`}
+                    `${hiddenCount} ${hiddenCount === 1 ? 'recipe hidden: it contains' : 'recipes hidden: they contain'} ${describeMatches(hiddenHere)}.`}
                 </p>
               </>
             )}

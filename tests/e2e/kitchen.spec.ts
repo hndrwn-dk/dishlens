@@ -60,13 +60,42 @@ test('always sends the saved avoid list, even on a quick first tap', async ({ pa
 
 test('is honest about what Halal and typed foods can promise', async ({ page }) => {
   await page.goto('/');
-  await avoid(page, 'Halal');
   const card = kitchenCard(page);
+  await card.getByRole('button', { name: 'Halal' }).click();
   await expect(card.getByText("No pork or alcohol. We can't tell if meat is halal-certified.")).toBeVisible();
+  await card.getByRole('button', { name: 'Add food to avoid' }).click();
   await card.getByLabel('Another food to avoid').fill('Celery');
   await card.getByLabel('Another food to avoid').press('Enter');
   await expect(card.getByRole('button', { name: 'Remove Celery' })).toBeVisible();
   await expect(card.getByText('Celery: checked by name only')).toBeVisible();
+});
+
+test('diets are choices of their own, not foods to avoid', async ({ page }) => {
+  await saveKitchen(page, { people: 2, avoid: ['halal', 'peanuts'], custom: [], goal: 'none' }); // chosen before diets moved
+  await page.goto('/');
+  const card = kitchenCard(page);
+  await card.getByRole('button', { name: 'Edit' }).click();
+  const diet = card.getByRole('group', { name: 'Diet' });
+  await expect(diet.getByRole('button', { name: 'Halal' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(diet.getByRole('button', { name: 'Vegetarian' })).toHaveAttribute('aria-pressed', 'false');
+  const foods = card.getByRole('group', { name: 'Foods to avoid' });
+  await foods.getByRole('button', { name: 'Add food to avoid' }).click();
+  await expect(foods.getByRole('button', { name: 'Peanuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(foods.getByText(/halal|vegetarian/i)).toHaveCount(0);
+
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Chicken Rice').getByRole('button', { name: 'Swap rice' }).click();
+  await page.getByLabel('Replace with:').fill('bacon');
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+    "That would add food that doesn't fit your Halal diet. Try another ingredient.",
+  );
+  await page.keyboard.press('Escape');
+
+  await diet.getByRole('button', { name: 'Halal' }).click();
+  await expect(diet.getByRole('button', { name: 'Halal' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('For 2 · Avoid: Peanuts')).toBeVisible();
 });
 
 test('typing a food we already know turns on the ready-made choice', async ({ page }) => {
@@ -88,7 +117,7 @@ test('crosses out ingredients on the avoid list', async ({ page }) => {
   await expect(chip).toContainText('not used');
   await page.getByRole('button', { name: 'Remove rice' }).click();
   await expect(page.getByRole('button', { name: 'Make recipes' })).toBeDisabled();
-  await expect(page.getByText('Everything here is on your avoid list. Add another ingredient.')).toBeVisible();
+  await expect(page.getByText('Nothing here fits My Kitchen. Add another ingredient.')).toBeVisible();
 });
 
 test('explains a failure and offers to try again', async ({ page }) => {
@@ -137,9 +166,9 @@ test('re-checks recipes on screen when the avoid list changes', async ({ page })
   await addIngredients(page, 'rice');
   await makeRecipes(page);
   await expect(recipeCard(page, 'Chicken Rice')).toBeVisible();
-  await avoid(page, 'Vegetarian');
+  await kitchenCard(page).getByRole('button', { name: 'Vegetarian' }).click();
   await expect(recipeCard(page, 'Chicken Rice')).toHaveCount(0);
-  await expect(page.getByText('1 recipe hidden: it contains something you avoid (Vegetarian).')).toBeVisible();
+  await expect(page.getByText('1 recipe hidden: it contains food that doesn\'t fit your Vegetarian diet.')).toBeVisible();
 });
 
 test('stops showing a recipe being cooked when another tab adds a food it contains', async ({ page, context }) => {

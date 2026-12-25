@@ -1,8 +1,21 @@
 import { DetectedItem, Recipe } from '@/types';
 import { ADDED_SUGAR, AVOID_RULES, AvoidRule } from './avoidWords';
-import { AVOID_LABELS, Kitchen } from './kitchen';
+import { AVOID_LABELS, DIET_IDS, Kitchen } from './kitchen';
 
 export type AvoidMatch = { label: string; word: string };
+
+/** Says what is wrong, to use after "contains": people avoid peanuts, but they follow a diet. */
+export function describeMatches(matches: AvoidMatch[]): string {
+  const labels = [...new Set(matches.map(({ label }) => label))];
+  const diets = DIET_IDS.map((id): string => AVOID_LABELS[id]).filter((label) => labels.includes(label));
+  const foods = labels.filter((label) => !diets.includes(label));
+  return [
+    foods.length && `something you avoid (${foods.join(', ')})`,
+    diets.length && `food that doesn't fit your ${diets.join(' or ')} diet`,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+}
 
 // Texts become lists of words. PAUSE marks punctuation inside a text, END the place where another text starts.
 const PAUSE = ',';
