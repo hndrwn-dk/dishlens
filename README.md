@@ -1,5 +1,34 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## My Kitchen
+
+People can set how many they cook for, foods to avoid, and a goal (less sugar or more protein). Every recipe and swap follows it.
+
+- Settings are saved only in the browser. They are sent with each request to make recipes, and are never logged.
+- Every AI recipe is checked against the avoid list before it is shown. The word lists are in `src/lib/avoidWords.ts`.
+- The check cannot replace reading labels, and the app says so.
+
+Fridge photos are not read yet: every photo returns the same sample ingredients.
+
+## Settings for developers
+
+| Variable | Needed | Meaning |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | yes | Key for the AI service |
+| `OPENAI_BASE_URL` | no | Another address for the AI service. Default: `https://api.openai.com/v1` |
+
+## Tests
+
+```bash
+npm test
+```
+
+```bash
+npm run build && npm run test:e2e
+```
+
+The browser tests need Chromium (`npx playwright install chromium`) and use a fake AI service, so they need no key and cost nothing.
+
 ## Getting Started
 
 First, run the development server:
