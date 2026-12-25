@@ -2,7 +2,6 @@ export type DetectedItem = {
   name: string;        // "egg", "spinach"
   confidence: number;  // 0..1
   qty_guess?: string;  // "2", "200g", "1 cup"
-  form?: string;       // "fresh", "frozen", "cooked", "leftover"
 };
 
 export type Recipe = {

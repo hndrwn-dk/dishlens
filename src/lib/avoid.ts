@@ -1,4 +1,4 @@
-import { Recipe } from '@/types';
+import { DetectedItem, Recipe } from '@/types';
 import { ADDED_SUGAR, AVOID_RULES, AvoidRule } from './avoidWords';
 import { AVOID_LABELS, Kitchen } from './kitchen';
 
@@ -82,6 +82,9 @@ export function findAvoided(texts: string[], kitchen: Kitchen): AvoidMatch[] {
   }
   return matches;
 }
+
+/** Checks everything we know about an ingredient, not only its name. */
+export const findAvoidedIn = ({ name, qty_guess }: DetectedItem, kitchen: Kitchen) => findAvoided([name, qty_guess ?? ''], kitchen);
 
 function recipeTexts(recipe: Recipe): string[] {
   return [

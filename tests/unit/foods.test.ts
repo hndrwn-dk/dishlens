@@ -18,11 +18,20 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('toFoods', () => {
   test('cleans names and amounts', () => {
-    const [egg, long] = toFoods({
-      items: [{ name: '  egg ', qty_guess: 6, confidence: 0.9 }, { name: 'x'.repeat(60), qty_guess: {}, form: [], confidence: 1 }],
+    const [egg, rice] = toFoods({
+      items: [{ name: '  egg ', qty_guess: 6, confidence: 0.9 }, { name: 'rice', qty_guess: {}, confidence: 1 }],
     });
     expect(egg).toEqual({ name: 'egg', qty_guess: '6', confidence: 0.9 });
-    expect(long).toEqual({ name: 'x'.repeat(40), confidence: 1 });
+    expect(rice).toEqual({ name: 'rice', confidence: 1 });
+  });
+
+  test('never shortens a name, which could hide a food someone avoids', () => {
+    const name = 'chocolate hazelnut spread with roasted peanuts';
+    expect(names(toFoods({ items: [{ name }, { name: `${'x'.repeat(200)} peanuts` }] }))).toEqual([name]);
+  });
+
+  test.each(['no food visible', 'None', 'unknown', 'unidentified item', 'empty shelf', 'N/A'])('"%s" is not a food', (name) => {
+    expect(toFoods({ items: [{ name, confidence: 1 }] })).toEqual([]);
   });
 
   test('ignores anything that is not a food name', () => {
@@ -57,6 +66,10 @@ describe('mergeFoods', () => {
     const merged = mergeFoods([food('egg', 0.4), food('rice')], [food('Eggs', 0.9), food('tofu'), food('Tofu')]);
     expect(names(merged)).toEqual(['egg', 'rice', 'tofu']);
     expect(merged[0].confidence).toBe(0.9);
+  });
+
+  test('takes an amount when there was none', () => {
+    expect(mergeFoods([food('egg')], [{ ...food('eggs'), qty_guess: '6' }])).toEqual([{ ...food('egg'), qty_guess: '6' }]);
   });
 
   test('keeps different foods apart', () => {

@@ -58,5 +58,5 @@ export async function photo(page: Page, width: number, height: number, orientati
 }
 
 export async function choosePhoto(page: Page, buffer: Buffer) {
-  await page.getByLabel('Take or choose a photo').setInputFiles({ name: 'fridge.jpg', mimeType: 'image/jpeg', buffer });
+  await page.getByLabel('Choose a photo').setInputFiles({ name: 'fridge.jpg', mimeType: 'image/jpeg', buffer });
 }

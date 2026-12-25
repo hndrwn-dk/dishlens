@@ -1,5 +1,5 @@
 import { DetectedItem, Recipe } from '@/types';
-import { AvoidMatch, checkRecipe, findAvoided, hasAddedSugar } from './avoid';
+import { AvoidMatch, checkRecipe, findAvoidedIn, hasAddedSugar } from './avoid';
 import { ServiceError } from './chat';
 import { Goal, Kitchen } from './kitchen';
 import { generateRecipes } from './llm';
@@ -25,9 +25,12 @@ export async function makeRecipes(
   ask: typeof generateRecipes = generateRecipes,
   tools?: string[],
 ): Promise<MakeResult> {
-  const usable = items.filter(({ name }) => findAvoided([name], kitchen).length === 0);
+  // Pass on only the parts that were checked.
+  const usable = items
+    .filter((item) => findAvoidedIn(item, kitchen).length === 0)
+    .map(({ name, confidence, qty_guess }) => ({ name, confidence, ...(qty_guess && { qty_guess }) }));
   if (!usable.length) {
-    return { recipes: [], hidden: onePerLabel(items.flatMap(({ name }) => findAvoided([name], kitchen))) };
+    return { recipes: [], hidden: onePerLabel(items.flatMap((item) => findAvoidedIn(item, kitchen))) };
   }
 
   let hidden: AvoidMatch[] = [];

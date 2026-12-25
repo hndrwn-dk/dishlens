@@ -44,7 +44,8 @@ export async function chatJson(system: string, user: Content, temperature: numbe
   try {
     const data = await response.json();
     const content: string = data.choices[0].message.content;
-    return JSON.parse(content.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
+    // Some models write a sentence or a code fence around the JSON.
+    return JSON.parse(content.slice(content.indexOf('{'), content.lastIndexOf('}') + 1));
   } catch {
     throw new ServiceError('bad-json');
   }

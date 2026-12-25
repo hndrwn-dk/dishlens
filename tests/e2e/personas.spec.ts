@@ -59,7 +59,7 @@ test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) 
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('radio', { name: 'More protein' })).toBeChecked();
-  const button = page.getByLabel('Take or choose a photo');
+  const button = page.getByLabel('Choose a photo');
   for (let i = 0; i < 80 && !(await button.evaluate((element) => element === document.activeElement)); i++) {
     await page.keyboard.press('Tab');
   }

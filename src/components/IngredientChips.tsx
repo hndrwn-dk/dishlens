@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { X, Edit3 } from 'lucide-react';
-import { findAvoided } from '@/lib/avoid';
+import { findAvoidedIn } from '@/lib/avoid';
 import { isUnsure, mergeFoods } from '@/lib/foods';
 import { Kitchen } from '@/lib/kitchen';
 import { DetectedItem } from '@/types';
@@ -23,13 +23,15 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
     setEditValue(items[index].name);
   };
 
-  /** A name that a person typed or confirmed is sure. */
-  const setName = (index: number, name: string) =>
-    onUpdate(items.map((item, i) => (i === index ? { ...item, name, confidence: 1 } : item)));
+  // What a person typed or confirmed is sure.
+  const confirm = (index: number) => onUpdate(items.map((item, i) => (i === index ? { ...item, confidence: 1 } : item)));
+  // A corrected food is another food: the old amount no longer fits, and it may already be listed.
+  const correct = (index: number, name: string) =>
+    onUpdate(mergeFoods([], items.map((item, i) => (i === index ? { name, confidence: 1 } : item))));
 
   const handleSave = () => {
     const name = editValue.trim();
-    if (editingItem !== null && name && name !== items[editingItem].name) setName(editingItem, name);
+    if (editingItem !== null && name && name !== items[editingItem].name) correct(editingItem, name);
     setEditingItem(null);
   };
 
@@ -44,7 +46,7 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
     <div className="space-y-4">
       <ul aria-label="Ingredients" className="flex flex-wrap gap-2">
         {items.map((item, index) => {
-          const avoided = findAvoided([item.name], kitchen).length > 0;
+          const avoided = findAvoidedIn(item, kitchen).length > 0;
           return (
             <li
               key={index}
@@ -68,7 +70,7 @@ export default function IngredientChips({ items, kitchen, onUpdate }: Ingredient
                   {item.qty_guess && !avoided && <span className="ml-2 text-sm">({item.qty_guess})</span>}
                   {isUnsure(item) && !avoided && (
                     <button
-                      onClick={() => setName(index, item.name)}
+                      onClick={() => confirm(index)}
                       aria-label={`sure? Confirm ${item.name}`}
                       className="ml-2 min-w-11 min-h-11 px-1 shrink-0 text-sm font-medium underline underline-offset-4 rounded-full hover:bg-black/5"
                     >

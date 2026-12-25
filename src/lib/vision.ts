@@ -2,7 +2,7 @@ import { DetectedItem } from '@/types';
 import { chatJson } from './chat';
 import { toFoods } from './foods';
 
-const REPLY_FORMAT = 'Return JSON only: { "items": [{ "name": "", "qty_guess": "", "form": "", "confidence": 0-1 }] }.';
+const REPLY_FORMAT = 'Return JSON only: { "items": [{ "name": "", "qty_guess": "", "confidence": 0-1 }] }.';
 
 export async function detectIngredients(jpeg: Buffer): Promise<DetectedItem[]> {
   const reply = await chatJson(
@@ -10,6 +10,7 @@ export async function detectIngredients(jpeg: Buffer): Promise<DetectedItem[]> {
 ${REPLY_FORMAT}
 - List only food you can see. Never guess what else might be there.
 - Use simple, singular, lowercase English names, such as "egg" or "red pepper".
+- Put the kind in the name: "peanut butter" or "ground pork", not "butter" or "ground meat".
 - Name the content of a packet, jar or box only when its label is readable.
 - "confidence" is how sure you are that this food is there. Be honest: use less than 0.7 when unsure.
 - If the amount is unknown, omit it.
@@ -28,7 +29,7 @@ export async function normalizeIngredients(rawText: string): Promise<DetectedIte
   const reply = await chatJson(
     `You clean noisy grocery terms into canonical ingredient names, with rough amounts.
 ${REPLY_FORMAT}
-Use singular, lowercase names. If amount unknown, omit.`,
+Use singular, lowercase names. Keep the kind in the name, such as "peanut butter" or "ground pork". If amount unknown, omit.`,
     `Raw: ${rawText}
 
 Pantry allowed by default: salt, pepper, oil. Do not invent items.`,

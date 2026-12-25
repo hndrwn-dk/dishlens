@@ -40,6 +40,27 @@ test('an unsure food can be corrected or removed', async ({ page }) => {
   await expect(page.locator(items)).toHaveCount(3);
 });
 
+test('a corrected food loses the old amount and is listed once', async ({ page }) => {
+  await choosePhoto(page, await photo(page, 1200, 900));
+  await page.getByRole('button', { name: 'Edit carrot' }).click();
+  await page.getByLabel('Edit carrot').fill('butter');
+  await page.getByLabel('Edit carrot').press('Enter');
+  await expect(ingredient(page, 'butter')).toHaveText(/^butter$/);
+  await page.getByRole('button', { name: 'Edit tofu' }).click();
+  await page.getByLabel('Edit tofu').fill('Eggs');
+  await page.getByLabel('Edit tofu').press('Enter');
+  await expect(page.locator(items)).toHaveCount(3);
+  await expect(ingredient(page, 'egg')).toContainText('(6)');
+});
+
+test('touch devices offer the camera, a laptop only a file', async ({ page }, { project }) => {
+  const camera = page.getByLabel('Take a photo');
+  if (project.name === 'laptop') return expect(camera).toBeHidden();
+  await expect(camera).toHaveAttribute('capture', 'environment');
+  await camera.setInputFiles({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: await photo(page, 1200, 900) });
+  await expect(page.locator(items)).toHaveCount(4);
+});
+
 test('more food is added to the list, without repeats', async ({ page }) => {
   await choosePhoto(page, await photo(page, 1200, 900));
   await expect(page.locator(items)).toHaveCount(4);
@@ -97,10 +118,10 @@ test('takes one photo at a time', async ({ page }) => {
     await route.continue();
   });
   await choosePhoto(page, await photo(page, 1200, 900));
-  await expect(page.getByLabel('Take or choose a photo')).toBeDisabled();
+  await expect(page.getByLabel('Choose a photo')).toBeDisabled();
   release();
   await expect(page.locator(items)).toHaveCount(4);
-  await expect(page.getByLabel('Take or choose a photo')).toBeEnabled();
+  await expect(page.getByLabel('Choose a photo')).toBeEnabled();
 });
 
 test('says where photos and choices go, from both places', async ({ page }) => {

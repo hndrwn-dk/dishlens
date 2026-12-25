@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
-import { Camera, ChefHat } from 'lucide-react';
+import { Camera, ChefHat, ImageUp } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
 import CookMode from '@/components/CookMode';
@@ -9,7 +9,8 @@ import DataNote, { AI_SERVICE } from '@/components/DataNote';
 import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
-import { AvoidMatch, checkRecipe, findAvoided } from '@/lib/avoid';
+import PhotoButton from '@/components/PhotoButton';
+import { AvoidMatch, checkRecipe, findAvoidedIn } from '@/lib/avoid';
 import { mergeFoods } from '@/lib/foods';
 import type { MakeResult } from '@/lib/makeRecipes';
 import { shrinkPhoto } from '@/lib/shrinkPhoto';
@@ -106,6 +107,11 @@ export default function Home() {
     }
   };
 
+  const pickPhoto = (file: File) => {
+    photo.current = file;
+    run('photo');
+  };
+
   const clearAll = () => {
     setDetectedItems([]);
     setFromPhoto(false);
@@ -129,7 +135,7 @@ export default function Home() {
   const visible = recipes.filter((recipe) => checkRecipe(recipe, kitchen).length === 0);
   const hiddenCount = recipes.length - visible.length;
   const hiddenHere = recipes.flatMap((recipe) => checkRecipe(recipe, kitchen));
-  const allAvoided = detectedItems.every(({ name }) => findAvoided([name], kitchen).length > 0);
+  const allAvoided = detectedItems.every((item) => findAvoidedIn(item, kitchen).length > 0);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50">
@@ -165,21 +171,23 @@ export default function Home() {
 
             {/* Image Upload */}
             <div className="mb-6">
-              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 has-focus-visible:outline-2 has-focus-visible:outline-green-700">
-                <Camera className="w-8 h-8 text-green-700 mb-2" aria-hidden />
-                <span className="font-medium text-gray-800">Take or choose a photo</span>
-                <input
-                  type="file"
-                  className="sr-only"
-                  accept="image/*"
-                  onChange={(event) => {
-                    photo.current = event.target.files?.[0] ?? null;
-                    event.target.value = '';
-                    if (photo.current) run('photo');
-                  }}
+              <div className="flex gap-3">
+                {/* Android's photo picker has no camera, so touch devices get a button of their own for it. */}
+                <PhotoButton
+                  camera
+                  label="Take a photo"
+                  icon={<Camera className="w-8 h-8 text-green-700 mb-2" aria-hidden />}
                   disabled={blocked}
+                  onPick={pickPhoto}
+                  className="hidden pointer-coarse:flex"
                 />
-              </label>
+                <PhotoButton
+                  label="Choose a photo"
+                  icon={<ImageUp className="w-8 h-8 text-green-700 mb-2" aria-hidden />}
+                  disabled={blocked}
+                  onPick={pickPhoto}
+                />
+              </div>
               <div className="mt-2 text-sm text-gray-700">
                 <p>Your photo goes to {AI_SERVICE} to find food. {"Keep faces and papers out. We don't keep it."}</p>
                 <DataNote />

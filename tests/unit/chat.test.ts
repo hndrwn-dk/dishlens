@@ -24,6 +24,8 @@ describe('chatJson', () => {
     expect(await chatJson('s', 'u', 0)).toEqual({ a: 1 });
     answerWith(async () => reply('```json\n{"a":2}\n```'));
     expect(await chatJson('s', 'u', 0)).toEqual({ a: 2 });
+    answerWith(async () => reply('Here you go:\n```JSON\n{"a":{"b":3}}\n```\nEnjoy!'));
+    expect(await chatJson('s', 'u', 0)).toEqual({ a: { b: 3 } });
   });
 
   test('uses Gemini unless told otherwise', async () => {

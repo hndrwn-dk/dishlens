@@ -72,8 +72,8 @@ test('headings stay readable on a device in dark mode', async ({ page }) => {
 
 test('the photo button works from the keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Take or choose a photo').focus();
-  await expect(page.getByLabel('Take or choose a photo')).toBeFocused();
+  await page.getByLabel('Choose a photo').focus();
+  await expect(page.getByLabel('Choose a photo')).toBeFocused();
 });
 
 /** Lists everything on screen that is too small, unnamed, or wider than the screen. */
