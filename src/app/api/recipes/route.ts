@@ -1,26 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateRecipes } from '@/lib/llm';
-import { scoreRecipe } from '@/lib/score';
+import { errorCode } from '@/lib/chat';
+import { parseKitchen } from '@/lib/kitchen';
+import { makeRecipes } from '@/lib/makeRecipes';
+import { DetectedItem } from '@/types';
 
 export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => null);
+  const items = body?.items;
+  if (!Array.isArray(items) || !items.length || !items.every((item) => typeof item?.name === 'string')) {
+    return NextResponse.json({ error: 'Items array is required' }, { status: 400 });
+  }
+
   try {
-    const { items, dietary, tools } = await req.json();
-
-    if (!items || !Array.isArray(items)) {
-      return NextResponse.json({ error: 'Items array is required' }, { status: 400 });
-    }
-
-    const recipes = await generateRecipes(items, dietary, tools);
-    
-    // Score and sort recipes
-    const scoredRecipes = recipes
-      .map(recipe => ({ ...recipe, score: scoreRecipe(recipe) }))
-      .sort((a, b) => b.score.total - a.score.total)
-      .slice(0, 3);
-
-    return NextResponse.json({ recipes: scoredRecipes });
+    const tools = Array.isArray(body.tools) ? body.tools : undefined;
+    return NextResponse.json(await makeRecipes(items as DetectedItem[], parseKitchen(body.kitchen), undefined, tools));
   } catch (error) {
-    console.error('Error in recipes API:', error);
-    return NextResponse.json({ error: 'Failed to generate recipes' }, { status: 500 });
+    console.error('Error in recipes API:', errorCode(error));
+    return NextResponse.json({ error: 'Failed to generate recipes' }, { status: 502 });
   }
 }

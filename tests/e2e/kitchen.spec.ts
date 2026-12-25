@@ -1,0 +1,149 @@
+import { expect, test } from '@playwright/test';
+import { addIngredients, avoid, kitchenCard, makeRecipes, recipeCard, saveKitchen, STORAGE_KEY } from './helpers';
+
+test('remembers choices after reopening, folded to one line', async ({ page }) => {
+  await page.goto('/');
+  const card = kitchenCard(page);
+  await expect(card.getByText('Used to make your recipes. Saved only on this device.')).toBeVisible();
+  for (let i = 0; i < 3; i++) await card.getByRole('button', { name: 'One more person' }).click();
+  await avoid(page, 'Peanuts');
+  await card.getByText('More protein').click();
+  await page.reload();
+  await expect(card.getByText('5 people · Avoid: Peanuts · More protein')).toBeVisible();
+  await expect(card.getByRole('radio', { name: 'More protein' })).toBeHidden();
+  await card.getByRole('button', { name: 'Edit' }).click();
+  await expect(card.getByRole('radio', { name: 'More protein' })).toBeChecked();
+});
+
+test('keeps the household between 1 and 12', async ({ page }) => {
+  await saveKitchen(page, { people: 12, avoid: [], custom: [], goal: 'none' });
+  await page.goto('/');
+  await kitchenCard(page).getByRole('button', { name: 'Edit' }).click();
+  await expect(kitchenCard(page).getByRole('button', { name: 'One more person' })).toBeDisabled();
+});
+
+test('starts fresh when saved settings are damaged', async ({ page }) => {
+  await page.addInitScript((key) => localStorage.setItem(key, '{oops'), STORAGE_KEY);
+  await page.goto('/');
+  await expect(kitchenCard(page).getByText('2', { exact: true })).toBeVisible();
+});
+
+test('still works when the browser refuses to save', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new Error('full'); };
+    Storage.prototype.getItem = () => { throw new Error('blocked'); };
+  });
+  await page.goto('/');
+  await avoid(page, 'Peanuts');
+  await expect(kitchenCard(page).getByText('Could not save on this device.')).toBeVisible();
+  await expect(kitchenCard(page).getByRole('button', { name: 'Remove Peanuts' })).toBeVisible();
+});
+
+test('follows a change made in another tab', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(kitchenCard(page)).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/');
+  await avoid(other, 'Peanuts');
+  await expect(kitchenCard(page).getByRole('button', { name: 'Remove Peanuts' })).toBeVisible();
+});
+
+test('always sends the saved avoid list, even on a quick first tap', async ({ page }) => {
+  await saveKitchen(page, { people: 2, avoid: ['peanuts'], custom: [], goal: 'none' });
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  const request = page.waitForRequest('**/api/recipes');
+  await makeRecipes(page);
+  expect((await request).postDataJSON().kitchen.avoid).toEqual(['peanuts']);
+});
+
+test('is honest about what Halal and typed foods can promise', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page, 'Halal');
+  const card = kitchenCard(page);
+  await expect(card.getByText("No pork or alcohol. We can't tell if meat is halal-certified.")).toBeVisible();
+  await card.getByLabel('Another food to avoid').fill('Celery');
+  await card.getByLabel('Another food to avoid').press('Enter');
+  await expect(card.getByRole('button', { name: 'Remove Celery' })).toBeVisible();
+  await expect(card.getByText('Celery: checked by name only')).toBeVisible();
+});
+
+test('typing a food we already know turns on the ready-made choice', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page);
+  const card = kitchenCard(page);
+  await card.getByLabel('Another food to avoid').fill('peanut');
+  await card.getByLabel('Another food to avoid').press('Enter');
+  await expect(card.getByRole('button', { name: 'Peanuts', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(card.getByText('checked by name only')).toBeHidden();
+});
+
+test('crosses out ingredients on the avoid list', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page, 'Peanuts');
+  await addIngredients(page, 'rice, peanuts');
+  const chip = page.getByRole('list', { name: 'Ingredients', exact: true }).getByRole('listitem').filter({ hasText: 'peanuts' });
+  await expect(chip.getByRole('deletion')).toHaveText('peanuts');
+  await expect(chip).toContainText('not used');
+  await page.getByRole('button', { name: 'Remove rice' }).click();
+  await expect(page.getByRole('button', { name: 'Generate Recipes' })).toBeDisabled();
+  await expect(page.getByText('Everything here is on your avoid list. Add another ingredient.')).toBeVisible();
+});
+
+test('explains a failure and offers to try again', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'outage');
+  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  const alert = page.getByRole('alert').filter({ hasText: 'recipes' });
+  await expect(alert).toContainText("We couldn't make recipes just now.");
+  const again = page.waitForRequest('**/api/recipes');
+  await alert.getByRole('button', { name: 'Try again' }).click();
+  await again;
+  await expect(alert).toBeVisible();
+});
+
+test('says why when every recipe is hidden', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page, 'Peanuts');
+  await addIngredients(page, 'onlypeanut');
+  await page.getByRole('button', { name: 'Generate Recipes' }).click();
+  await expect(page.getByText('Every recipe contained something you avoid (Peanuts). Try adding other ingredients.')).toBeVisible();
+  await expect(page.getByRole('article')).toHaveCount(0);
+});
+
+test('re-checks recipes on screen when the avoid list changes', async ({ page }) => {
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await expect(recipeCard(page, 'Chicken Rice')).toBeVisible();
+  await avoid(page, 'Vegetarian');
+  await expect(recipeCard(page, 'Chicken Rice')).toHaveCount(0);
+  await expect(page.getByText('1 recipe hidden: it contains something you avoid (Vegetarian).')).toBeVisible();
+});
+
+test('stops showing a recipe being cooked when another tab adds a food it contains', async ({ page, context }) => {
+  await page.goto('/');
+  await addIngredients(page, 'rice');
+  await makeRecipes(page);
+  await recipeCard(page, 'Peanut Noodles').getByRole('button', { name: 'Cook Now' }).click();
+  await expect(page.getByRole('heading', { name: 'Current Step' })).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/');
+  await avoid(other, 'Peanuts');
+  await expect(page.getByRole('heading', { name: 'Current Step' })).toHaveCount(0);
+  const notice = page.getByRole('alert').filter({ hasText: 'Peanut Noodles contains something you avoid (Peanuts).' });
+  await expect(notice).toBeInViewport();
+  await notice.getByRole('button', { name: 'OK' }).click();
+  await expect(notice).toHaveCount(0);
+});
+
+test('a list of typed foods becomes separate foods', async ({ page }) => {
+  await page.goto('/');
+  await avoid(page);
+  const card = kitchenCard(page);
+  await card.getByLabel('Another food to avoid').fill('celery, mustard and nuts');
+  await card.getByLabel('Another food to avoid').press('Enter');
+  for (const name of ['celery', 'mustard', 'Peanuts', 'Tree nuts']) {
+    await expect(card.getByRole('button', { name: `Remove ${name}`, exact: true })).toBeVisible();
+  }
+});
