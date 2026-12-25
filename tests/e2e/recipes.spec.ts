@@ -126,7 +126,7 @@ test('Escape closes the swap window and returns to its button', async ({ page })
 
 test('the cooking screen opens at the current step', async ({ page }) => {
   await openRecipes(page, {});
-  await recipeCard(page, 'Lentil Bowl').getByRole('button', { name: 'Cook Now' }).click();
+  await recipeCard(page, 'Tofu Stir-fry').getByRole('button', { name: 'Cook Now' }).click();
   await expect(page.getByText('Step 1 of 3')).toBeInViewport();
   await expect(page.getByRole('heading', { name: 'Current Step' })).toBeInViewport();
 });
