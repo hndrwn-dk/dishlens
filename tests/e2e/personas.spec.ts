@@ -53,8 +53,6 @@ test('healthy eater: vegetarian, more protein, keyboard only', async ({ page }) 
   // Playwright takes a moment to start watching for file pickers, so start before the key press.
   page.on('filechooser', () => {});
   await page.goto('/');
-  await tabTo(page, 'Add food to avoid');
-  await page.keyboard.press('Enter');
   await tabTo(page, 'Vegetarian');
   await page.keyboard.press('Space');
   await tabTo(page, 'None', 'radio');

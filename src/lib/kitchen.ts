@@ -18,6 +18,10 @@ export const AVOID_LABELS = {
 export type AvoidId = keyof typeof AVOID_LABELS;
 export const AVOID_IDS = Object.keys(AVOID_LABELS) as AvoidId[];
 
+/** Ways of eating that people choose to follow. Saved with the foods to avoid, but always shown apart from them. */
+export const DIET_IDS: AvoidId[] = ['halal', 'vegetarian'];
+export const FOOD_IDS = AVOID_IDS.filter((id) => !DIET_IDS.includes(id));
+
 const GOALS = ['none', 'less-sugar', 'more-protein'] as const;
 export type Goal = (typeof GOALS)[number];
 
@@ -95,14 +99,11 @@ export function addFoods(kitchen: Kitchen, typed: string): Kitchen {
   return parseKitchen({ ...kitchen, avoid, custom });
 }
 
-const DIETS: AvoidId[] = ['halal', 'vegetarian'];
-
-/** Halal and Vegetarian are ways of eating, so they are not listed as foods to avoid. */
 export function splitAvoid({ avoid, custom }: Kitchen): { diets: string[]; foods: string[] } {
   const labels = (ids: AvoidId[]) => ids.map((id) => AVOID_LABELS[id]);
   return {
-    diets: labels(avoid.filter((id) => DIETS.includes(id))),
-    foods: [...labels(avoid.filter((id) => !DIETS.includes(id))), ...custom],
+    diets: labels(avoid.filter((id) => DIET_IDS.includes(id))),
+    foods: [...labels(avoid.filter((id) => !DIET_IDS.includes(id))), ...custom],
   };
 }
 

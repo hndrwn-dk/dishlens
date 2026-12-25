@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { checkRecipe, findAvoided, hasAddedSugar } from '@/lib/avoid';
+import { checkRecipe, describeMatches, findAvoided, hasAddedSugar } from '@/lib/avoid';
 import { AvoidId, DEFAULT_KITCHEN, Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
 
@@ -106,4 +106,12 @@ describe('hasAddedSugar', () => {
     expect(hasAddedSugar(recipe({ ingredients: [{ item: 'honey' }] }))).toBe(true);
     expect(hasAddedSugar(recipe({ ingredients: [{ item: 'sugar snap peas' }] }))).toBe(false);
   });
+});
+
+test('explains a food to avoid and a diet differently', () => {
+  const says = (...labels: string[]) => describeMatches(labels.map((label) => ({ label, word: 'x' })));
+  expect(says('Peanuts', 'Milk', 'Peanuts')).toBe('something you avoid (Peanuts, Milk)');
+  expect(says('Halal')).toBe("food that doesn't fit your Halal diet");
+  expect(says('Halal', 'Vegetarian')).toBe("food that doesn't fit your Halal or Vegetarian diet");
+  expect(says('Halal', 'celery')).toBe("something you avoid (celery) and food that doesn't fit your Halal diet");
 });

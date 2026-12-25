@@ -4,7 +4,7 @@ Take a photo of your fridge, or type what you have, and get dinner recipes that 
 
 ## My Kitchen
 
-People can set how many they cook for, foods to avoid, and a goal (less sugar or more protein). Every recipe and swap follows it.
+People can set how many they cook for, a diet (Halal or Vegetarian), foods to avoid, and a goal (less sugar or more protein). Every recipe and swap follows it.
 
 - Settings are saved only in the browser. They are sent with each request to make recipes, and are never logged.
 - Every AI recipe is checked against the avoid list before it is shown. The word lists are in `src/lib/avoidWords.ts`.

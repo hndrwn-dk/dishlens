@@ -6,10 +6,11 @@ import DataNote, { AI_SERVICE } from '@/components/DataNote';
 import ErrorNote from '@/components/ErrorNote';
 import {
   addFoods,
-  AVOID_IDS,
   AVOID_LABELS,
   AvoidId,
   DEFAULT_KITCHEN,
+  DIET_IDS,
+  FOOD_IDS,
   Goal,
   Kitchen,
   MAX_CUSTOM,
@@ -65,6 +66,21 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
     </li>
   );
 
+  const choice = (id: AvoidId, chosen: string) => {
+    const on = kitchen.avoid.includes(id);
+    return (
+      <button
+        key={id}
+        onClick={() => toggle(id)}
+        aria-pressed={on}
+        className={`btn rounded-full border ${on ? chosen : 'border-edge bg-card font-normal'}`}
+      >
+        {on && <Check className="size-4" aria-hidden />}
+        {AVOID_LABELS[id]}
+      </button>
+    );
+  };
+
   return (
     <section aria-labelledby="kitchen-title" className="panel">
       <div className="flex items-center justify-between gap-3">
@@ -114,11 +130,21 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
             </button>
           </div>
 
+          <div role="group" aria-labelledby="kitchen-diet">
+            <p id="kitchen-diet" className="mb-2 font-medium">Diet</p>
+            <div className="flex flex-wrap gap-2">
+              {DIET_IDS.map((id) => choice(id, 'border-tomato bg-blush text-tomato'))}
+            </div>
+            {kitchen.avoid.includes('halal') && (
+              <p className="mt-2 text-sm text-quiet">{"No pork or alcohol. We can't tell if meat is halal-certified."}</p>
+            )}
+          </div>
+
           <div role="group" aria-labelledby="kitchen-avoid">
-            <p id="kitchen-avoid" className="mb-2 font-medium">Diet and foods to avoid</p>
+            <p id="kitchen-avoid" className="mb-2 font-medium">Foods to avoid</p>
             <div className="flex flex-wrap items-center gap-2">
               <ul aria-label="Foods you avoid" className="contents">
-                {kitchen.avoid.map((id) => chip(AVOID_LABELS[id], () => toggle(id)))}
+                {FOOD_IDS.filter((id) => kitchen.avoid.includes(id)).map((id) => chip(AVOID_LABELS[id], () => toggle(id)))}
                 {kitchen.custom.map((food) =>
                   chip(food, () => onChange({ ...kitchen, custom: kitchen.custom.filter((other) => other !== food) })),
                 )}
@@ -136,20 +162,7 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
             {picking && (
               <div className="mt-3 space-y-3 rounded-2xl bg-page p-3">
                 <div className="flex flex-wrap gap-2">
-                  {AVOID_IDS.map((id) => {
-                    const on = kitchen.avoid.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        onClick={() => toggle(id)}
-                        aria-pressed={on}
-                        className={`btn rounded-full border ${on ? 'border-sand-ink bg-sand text-sand-ink' : 'border-edge bg-card font-normal'}`}
-                      >
-                        {on && <Check className="size-4" aria-hidden />}
-                        {AVOID_LABELS[id]}
-                      </button>
-                    );
-                  })}
+                  {FOOD_IDS.map((id) => choice(id, 'border-sand-ink bg-sand text-sand-ink'))}
                 </div>
                 <form onSubmit={addTyped} className="flex gap-2">
                   <input
@@ -167,14 +180,9 @@ export default function KitchenCard({ kitchen, onChange, saved }: KitchenCardPro
               </div>
             )}
 
-            <div className="mt-2 space-y-1 text-sm text-quiet">
-              {kitchen.avoid.includes('halal') && (
-                <p>{"No pork or alcohol. We can't tell if meat is halal-certified."}</p>
-              )}
-              {kitchen.custom.length > 0 && (
-                <p className="wrap-anywhere">{kitchen.custom.join(', ')}: checked by name only</p>
-              )}
-            </div>
+            {kitchen.custom.length > 0 && (
+              <p className="mt-2 text-sm wrap-anywhere text-quiet">{kitchen.custom.join(', ')}: checked by name only</p>
+            )}
           </div>
 
           <fieldset>

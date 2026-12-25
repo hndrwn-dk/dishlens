@@ -4,7 +4,7 @@ import { FormEvent, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import Sheet from '@/components/Sheet';
-import { AvoidMatch } from '@/lib/avoid';
+import { AvoidMatch, describeMatches } from '@/lib/avoid';
 import { Kitchen } from '@/lib/kitchen';
 import { Recipe } from '@/types';
 
@@ -102,7 +102,7 @@ export default function SwapModal({ recipe, ingredient, kitchen, onSwap, onClose
 
         {refused.length > 0 && (
           <ErrorNote
-            message={`That would add something you avoid (${refused.map(({ label }) => label).join(', ')}). Try another ingredient.`}
+            message={`That would add ${describeMatches(refused)}. Try another ingredient.`}
           />
         )}
         {failed && <ErrorNote message={failed} onRetry={handleSwap} />}
