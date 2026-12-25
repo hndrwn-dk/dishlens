@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useRef, useState } from 'react';
-import { Upload, ChefHat } from 'lucide-react';
+import { Camera, ChefHat } from 'lucide-react';
 import { DetectedItem, Recipe } from '@/types';
 import RecipeCard from '@/components/RecipeCard';
 import CookMode from '@/components/CookMode';
@@ -9,7 +9,9 @@ import ErrorNote, { LIMIT_REACHED } from '@/components/ErrorNote';
 import IngredientChips from '@/components/IngredientChips';
 import KitchenCard from '@/components/KitchenCard';
 import { AvoidMatch, checkRecipe, findAvoided } from '@/lib/avoid';
+import { mergeFoods } from '@/lib/foods';
 import type { MakeResult } from '@/lib/makeRecipes';
+import { shrinkPhoto } from '@/lib/shrinkPhoto';
 import { useKitchen } from '@/lib/useKitchen';
 
 type Action = 'photo' | 'text' | 'recipes';
@@ -25,13 +27,21 @@ const FAILED: Record<Action, string> = {
   recipes: "We couldn't make recipes just now.",
 };
 
-class LimitReached extends Error {}
+const NO_FOOD = "We couldn't see any food in that photo. Try a closer, brighter one, or type instead.";
+const NOT_A_PICTURE = "We couldn't open that picture. Try a JPG, or type your ingredients.";
+
+/** A failure we can explain to the person. */
+class Explained extends Error {
+  constructor(message: string, readonly canRetry: boolean) {
+    super(message);
+  }
+}
 
 const labels = (matches: AvoidMatch[]) => [...new Set(matches.map(({ label }) => label))].join(', ');
 
 async function post<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, { method: 'POST', ...init });
-  if (response.status === 429) throw new LimitReached();
+  if (response.status === 429) throw new Explained(LIMIT_REACHED, true);
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
   return response.json();
 }
@@ -39,29 +49,36 @@ async function post<T>(url: string, init: RequestInit): Promise<T> {
 export default function Home() {
   const { kitchen, setKitchen, ready, saved } = useKitchen();
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
+  const [fromPhoto, setFromPhoto] = useState(false);
   const [made, setMade] = useState<MakeResult | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
-  const [failed, setFailed] = useState<{ action: Action; message: string } | null>(null);
+  const [failed, setFailed] = useState<{ action: Action; message: string; canRetry: boolean } | null>(null);
   const [cookMode, setCookMode] = useState<Recipe | null>(null);
   const [textInput, setTextInput] = useState('');
   const photo = useRef<File | null>(null);
 
   const blocked = !ready || busy !== null;
 
-  const detect = async (field: 'image' | 'text', value: File | string) => {
+  const detect = async (field: 'image' | 'text', value: Blob | string) => {
     const formData = new FormData();
     formData.append(field, value);
     const { items } = await post<{ items: DetectedItem[] }>('/api/detect', { body: formData });
-    setDetectedItems(items);
+    setDetectedItems((current) => mergeFoods(current, items));
+    return items.length;
   };
 
   const actions: Record<Action, () => Promise<void>> = {
     photo: async () => {
-      if (photo.current) await detect('image', photo.current);
+      if (!photo.current) return;
+      const small = await shrinkPhoto(photo.current).catch(() => {
+        throw new Explained(NOT_A_PICTURE, false);
+      });
+      if (!(await detect('image', small))) throw new Explained(NO_FOOD, false);
+      setFromPhoto(true);
     },
     text: async () => {
       if (!textInput.trim()) return;
-      await detect('text', textInput);
+      if (!(await detect('text', textInput))) throw new Error('No food in the text');
       setTextInput('');
     },
     recipes: async () => {
@@ -81,10 +98,18 @@ export default function Home() {
     try {
       await actions[action]();
     } catch (error) {
-      setFailed({ action, message: error instanceof LimitReached ? LIMIT_REACHED : FAILED[action] });
+      const { message, canRetry } = error instanceof Explained ? error : { message: FAILED[action], canRetry: true };
+      setFailed({ action, message, canRetry });
     } finally {
       setBusy(null);
     }
+  };
+
+  const clearAll = () => {
+    setDetectedItems([]);
+    setFromPhoto(false);
+    setMade(null);
+    setFailed(null);
   };
 
   const replaceRecipe = (old: Recipe, swapped: Recipe) =>
@@ -140,8 +165,8 @@ export default function Home() {
             {/* Image Upload */}
             <div className="mb-6">
               <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 has-focus-visible:outline-2 has-focus-visible:outline-green-700">
-                <Upload className="w-8 h-8 text-gray-400 mb-2" aria-hidden />
-                <span className="text-sm text-gray-600">Upload fridge photo</span>
+                <Camera className="w-8 h-8 text-green-700 mb-2" aria-hidden />
+                <span className="font-medium text-gray-800">Take or choose a photo</span>
                 <input
                   type="file"
                   className="sr-only"
@@ -195,7 +220,7 @@ export default function Home() {
                 </div>
               )}
             </div>
-            {failed && failed.action !== 'recipes' && <ErrorNote message={failed.message} onRetry={() => run(failed.action)} />}
+            {failed && failed.action !== 'recipes' && <ErrorNote message={failed.message} onRetry={failed.canRetry ? () => run(failed.action) : undefined} />}
           </div>
         </div>
 
@@ -203,8 +228,18 @@ export default function Home() {
         {detectedItems.length > 0 && (
           <div className="max-w-4xl mx-auto mb-8">
             <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 space-y-4">
-              <h2 className="text-lg font-semibold">Your ingredients</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">Your ingredients</h2>
+                <button
+                  onClick={clearAll}
+                  disabled={busy !== null}
+                  className="min-w-11 min-h-11 px-3 text-green-800 font-medium rounded-lg hover:bg-green-50 disabled:opacity-50"
+                >
+                  Clear all
+                </button>
+              </div>
               <IngredientChips items={detectedItems} kitchen={kitchen} onUpdate={setDetectedItems} />
+              {fromPhoto && <p className="text-sm text-gray-700">Check the list. Photos can miss things.</p>}
               {allAvoided && <p>Everything here is on your avoid list. Add another ingredient.</p>}
               <button
                 onClick={() => run('recipes')}
