@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_KITCHEN, Kitchen, parseKitchen } from './kitchen';
+import { kitchenFrom, newAddress, OLD_HOST } from './move';
 
 const STORAGE_KEY = 'dishlens.kitchen.v1';
 
@@ -11,11 +12,11 @@ function read(saved: string | null): Kitchen {
   }
 }
 
-function load(): Kitchen {
+function savedText(): string | null {
   try {
-    return read(localStorage.getItem(STORAGE_KEY));
+    return localStorage.getItem(STORAGE_KEY);
   } catch {
-    return DEFAULT_KITCHEN; // storage is blocked
+    return null; // storage is blocked
   }
 }
 
@@ -24,17 +25,7 @@ export function useKitchen() {
   const [kitchen, setState] = useState(DEFAULT_KITCHEN);
   const [ready, setReady] = useState(false);
   const [saved, setSaved] = useState(true);
-
-  useEffect(() => {
-    setState(load());
-    setReady(true);
-
-    const followOtherTabs = (event: StorageEvent) => {
-      if (event.key === STORAGE_KEY || event.key === null) setState(read(event.newValue));
-    };
-    window.addEventListener('storage', followOtherTabs);
-    return () => window.removeEventListener('storage', followOtherTabs);
-  }, []);
+  const [cameAlong, setCameAlong] = useState(false);
 
   const setKitchen = useCallback((next: Kitchen) => {
     setState(next);
@@ -46,5 +37,30 @@ export function useKitchen() {
     }
   }, []);
 
-  return { kitchen, setKitchen, ready, saved };
+  useEffect(() => {
+    const text = savedText();
+    if (location.hostname === OLD_HOST) {
+      location.replace(newAddress(text)); // never ready here, so nobody starts something that would be lost
+      return;
+    }
+
+    const brought = kitchenFrom(location.hash);
+    if (brought) history.replaceState(null, '', location.pathname + location.search);
+    // Anyone can make such a link, so it must never replace a saved avoid list.
+    if (brought && text === null) {
+      setKitchen(brought);
+      setCameAlong(true);
+    } else {
+      setState(read(text));
+    }
+    setReady(true);
+
+    const followOtherTabs = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) setState(read(event.newValue));
+    };
+    window.addEventListener('storage', followOtherTabs);
+    return () => window.removeEventListener('storage', followOtherTabs);
+  }, [setKitchen]);
+
+  return { kitchen, setKitchen, ready, saved, cameAlong, hideCameAlong: () => setCameAlong(false) };
 }

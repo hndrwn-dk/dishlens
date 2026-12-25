@@ -62,7 +62,7 @@ function Waiting({ children }: { children: ReactNode }) {
 }
 
 export default function Home() {
-  const { kitchen, setKitchen, ready, saved } = useKitchen();
+  const { kitchen, setKitchen, ready, saved, cameAlong, hideCameAlong } = useKitchen();
   const [detectedItems, setDetectedItems] = useState<DetectedItem[]>([]);
   const [fromPhoto, setFromPhoto] = useState(false);
   const [made, setMade] = useState<MakeResult | null>(null);
@@ -187,6 +187,15 @@ export default function Home() {
           )}
 
           <h1 className="title px-1 pt-3">What&apos;s in your fridge?</h1>
+
+          {cameAlong && (
+            <div role="status" className="flex items-center gap-3 rounded-2xl bg-leaf p-3 text-leaf-ink">
+              <p className="flex-1 font-medium">Your My Kitchen settings came with you. Please check them.</p>
+              <button onClick={hideCameAlong} className="btn border border-leaf-ink bg-white">
+                OK
+              </button>
+            </div>
+          )}
 
           <section aria-label="Photo or text" className="panel space-y-4">
             <div>
