@@ -23,6 +23,12 @@ People can set how many they cook for, a diet (Halal or Vegetarian), foods to av
 - The yellow notes are for foods to avoid, and pink ones for errors. The app never uses those colours for anything else.
 - The icon is drawn in `src/app/icon.svg`. After changing it, make new PNG files in `public/icons`, `src/app/apple-icon.png` and `src/app/favicon.ico`.
 
+## Address
+
+The app is at https://fridgegenie.tursinalabs.com. It used to be at `dishlens-one.vercel.app`, and browsers keep settings apart for each address. So the old address runs the same app, which sends people to the new one with their My Kitchen settings after the `#` of the link (`src/lib/move.ts`).
+
+Keep the old address connected to the project, and don't let Vercel redirect it: then people's avoid lists would stay behind.
+
 ## Countries
 
 Google's [terms](https://ai.google.dev/gemini-api/terms) do not allow free Gemini in apps for people in the European Economic Area, the United Kingdom or Switzerland. While Gemini is the AI service, `src/middleware.ts` shows visitors there a short message and refuses their requests. It uses the country that Vercel adds to each request, so another host needs its own way to know the country. With a paid Gemini key, remove `src/middleware.ts`.

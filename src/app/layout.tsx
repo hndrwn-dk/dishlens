@@ -1,9 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { HOME } from "@/lib/move";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "FridgeGenie",
   description: "Take a photo of your fridge and get dinner recipes that fit your household.",
+  metadataBase: new URL(HOME),
+  alternates: { canonical: "/" },
   appleWebApp: { title: "FridgeGenie" },
 };
 
